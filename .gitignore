@@ -1,0 +1,12 @@
+# Compiled binaries & Python bytecode
+src/obsidian-ui-ctl/obsidian-ui-ctl
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets, state & editor leftovers
+.env
+*.bak
+*.swp
+*~
+.DS_Store

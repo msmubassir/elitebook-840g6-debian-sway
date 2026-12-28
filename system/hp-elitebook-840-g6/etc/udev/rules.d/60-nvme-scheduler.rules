@@ -1,0 +1,2 @@
+# Use none/mq-deadline appropriately; NVMe performs best with none (low latency)
+ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"

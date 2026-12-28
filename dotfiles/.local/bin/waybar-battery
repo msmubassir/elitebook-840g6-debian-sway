@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+import ctypes
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+BAT_DIR = Path("/sys/class/power_supply/BAT0")
+AC_FILE = Path("/sys/class/power_supply/AC/online")
+ICONS = ["󰂎", "󰁺", "󰁼", "󰁾", "󰂀", "󰁹"]
+
+procs = []
+
+
+def _set_pdeathsig(sig=signal.SIGTERM):
+    try:
+        libc = ctypes.CDLL("libc.so.6")
+        libc.prctl(1, sig, 0, 0, 0)  # PR_SET_PDEATHSIG
+    except Exception:
+        pass
+
+
+def cleanup(*_args):
+    for p in procs:
+        try:
+            p.terminate()
+        except Exception:
+            pass
+    sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, cleanup)
+signal.signal(signal.SIGINT, cleanup)
+signal.signal(signal.SIGPIPE, cleanup)
+
+
+def read_text(path: Path, default: str = "") -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return default
+
+
+def get_upower_time() -> str:
+    try:
+        out = subprocess.run(
+            ["upower", "-i", "/org/freedesktop/UPower/devices/battery_BAT0"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=1.5,
+        ).stdout
+        for line in out.splitlines():
+            s = line.strip()
+            if s.startswith("time to empty:") or s.startswith("time to full:"):
+                return s.capitalize()
+    except Exception:
+        pass
+    return ""
+
+
+def build_payload() -> dict:
+    status = read_text(BAT_DIR / "status", "Unknown")
+    cap_str = read_text(BAT_DIR / "capacity", "0")
+    cap = int(cap_str) if cap_str.isdigit() else 0
+    ac_online = read_text(AC_FILE, "0") == "1"
+
+    power_uw_str = read_text(BAT_DIR / "power_now", "0")
+    power_w = (int(power_uw_str) / 1_000_000.0) if power_uw_str.isdigit() else 0.0
+
+    idx = min(len(ICONS) - 1, max(0, cap * (len(ICONS) - 1) // 100))
+    icon = ICONS[idx]
+
+    if status == "Charging":
+        text = f"󰂄  {cap}%"
+        cls = "charging"
+    elif status == "Full":
+        text = f"󰁹  {cap}%"
+        cls = "full"
+    elif status == "Not charging" or (ac_online and status != "Discharging"):
+        text = f"󰚥  {cap}%"
+        cls = "plugged"
+    else:
+        text = f"{icon}  {cap}%"
+        if cap <= 12:
+            cls = "critical"
+        elif cap <= 25:
+            cls = "warning"
+        else:
+            cls = "discharging"
+
+    tt_lines = [f"Battery: {cap}% ({status})"]
+    if ac_online and status != "Charging":
+        tt_lines[0] += " • AC Connected"
+    if power_w > 0.1:
+        tt_lines.append(f"Power: {power_w:.1f} W")
+    time_info = get_upower_time()
+    if time_info:
+        tt_lines.append(time_info)
+
+    return {"text": text, "class": cls, "tooltip": "\n".join(tt_lines)}
+
+
+def emit(last_json: list):
+    payload = json.dumps(build_payload())
+    if payload != last_json[0]:
+        last_json[0] = payload
+        try:
+            print(payload, flush=True)
+        except BrokenPipeError:
+            cleanup()
+
+
+def watch_stream(cmd, trigger_event: threading.Event):
+    p = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        bufsize=1,
+        preexec_fn=_set_pdeathsig,
+    )
+    procs.append(p)
+    assert p.stdout is not None
+    for line in p.stdout:
+        if line:
+            trigger_event.set()
+
+
+def main():
+    _set_pdeathsig()
+    last_json = [""]
+    emit(last_json)
+
+    trigger = threading.Event()
+    threading.Thread(
+        target=watch_stream,
+        args=(["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=power_supply"], trigger),
+        daemon=True,
+    ).start()
+    threading.Thread(
+        target=watch_stream,
+        args=(["stdbuf", "-oL", "upower", "--monitor"], trigger),
+        daemon=True,
+    ).start()
+
+    while True:
+        trigger.wait()
+        # Coalesce rapid udev + upower burst into one crisp update
+        time.sleep(0.08)
+        trigger.clear()
+        emit(last_json)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        cleanup()

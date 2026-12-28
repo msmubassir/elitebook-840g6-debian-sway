@@ -1,0 +1,23 @@
+{
+  "session_dirs": [
+    "/usr/share/wayland-sessions"
+  ],
+  "custom_sessions": [],
+  "monitor_nums": [],
+  "form_on_monitors": [],
+  "delay_secs": 0,
+  "cmd-sleep": "systemctl suspend",
+  "cmd-reboot": "systemctl reboot --no-wall",
+  "cmd-poweroff": "systemctl poweroff --no-wall",
+  "gtk-theme": "Adwaita",
+  "gtk-icon-theme": "Papirus-Dark",
+  "gtk-cursor-theme": "",
+  "prefer-dark-theme": true,
+  "template-name": "minimal.glade",
+  "time-format": "%I:%M %p",
+  "date-format": "%a, %d %b",
+  "layer": "overlay",
+  "keyboard-mode": "exclusive",
+  "lang": "en_US",
+  "env-vars": []
+}

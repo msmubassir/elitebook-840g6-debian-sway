@@ -1,0 +1,19 @@
+[Unit]
+Description=Show Plymouth Power Off Screen
+DefaultDependencies=no
+After=plymouth-start.service
+Before=systemd-poweroff.service shutdown.target
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionKernelCommandLine=!nosplash
+ConditionVirtualization=!container
+IgnoreOnIsolate=yes
+
+[Service]
+ExecStart=/usr/sbin/plymouthd --mode=shutdown --pid-file=/run/plymouth/pid --attach-to-session --ignore-serial-consoles --no-boot-log
+ExecStartPost=-/usr/bin/plymouth show-splash
+Type=forking
+RemainAfterExit=yes
+KillMode=mixed
+SendSIGKILL=no
+StandardOutput=null
+StandardError=null

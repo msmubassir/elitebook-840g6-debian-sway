@@ -1,0 +1,85 @@
+# Core CLI & build tools (needed to compile obsidian-ui-ctl & fetch Nerd Font)
+git
+curl
+unzip
+ca-certificates
+build-essential
+python3
+desktop-file-utils
+
+# Wayland / Sway desktop stack
+sway
+swaybg
+swaylock
+swayidle
+waybar
+fuzzel
+mako-notifier
+foot
+grim
+slurp
+wl-clipboard
+brightnessctl
+brightness-udev
+playerctl
+libnotify-bin
+mate-polkit
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+xdg-dbus-proxy
+xwayland
+pavucontrol
+network-manager-gnome
+power-profiles-daemon
+gstreamer1.0-pipewire
+pipewire-audio
+wireplumber
+gnome-keyring
+libpam-gnome-keyring
+
+# GTK4 / Libadwaita / Layer Shell (required by obsidian-ui-daemon)
+python3-gi
+python3-gi-cairo
+gir1.2-gtk-4.0
+gir1.2-adw-1
+libgtk4-layer-shell0
+gir1.2-gtk4layershell-1.0
+
+# Login manager (minimal Wayland greeter)
+greetd
+nwg-hello
+
+# Fonts & icon themes (English + Bangla + Nerd Icons)
+fonts-noto-core
+fonts-lohit-beng-bengali
+fonts-beng-extra
+fonts-jetbrains-mono
+fonts-font-awesome
+fonts-noto-color-emoji
+papirus-icon-theme
+breeze-icon-theme
+
+# Lightweight desktop utilities
+kate
+qt6-wayland
+thunar
+thunar-archive-plugin
+imv
+zathura
+zathura-pdf-poppler
+xarchiver
+galculator
+btop
+
+# Memory, thermal, NVMe & Intel hardware tuning
+zram-tools
+earlyoom
+thermald
+irqbalance
+nvme-cli
+lm-sensors
+intel-gpu-tools
+vainfo
+alsa-tools
+plymouth
+plymouth-themes

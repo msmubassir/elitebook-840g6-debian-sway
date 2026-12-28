@@ -1,0 +1,1 @@
+EARLYOOM_ARGS="-m 4 -s 8 -r 3600 -n --avoid '(^|/)(systemd|sway|Xwayland|dbus-daemon|pipewire|wireplumber)$'"

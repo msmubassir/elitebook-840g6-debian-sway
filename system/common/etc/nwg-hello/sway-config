@@ -1,0 +1,8 @@
+output * bg /usr/share/plymouth/themes/debian-minimal/grub-bg.png fill #0b0c10
+default_border none
+xwayland disable
+input type:touchpad {
+    tap enabled
+}
+exec "NO_AT_BRIDGE=1 GTK_A11Y=none GIO_USE_VFS=local nwg-hello >/dev/null 2>&1; swaymsg exit"
+include /etc/sway/config.d/*

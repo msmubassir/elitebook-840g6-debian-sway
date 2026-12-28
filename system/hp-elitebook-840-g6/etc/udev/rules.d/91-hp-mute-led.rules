@@ -1,0 +1,2 @@
+# Attach Master Playback Switch to speaker mute LED on sof-hda-dsp (HP EliteBook 840 G6)
+ACTION=="add|change", SUBSYSTEM=="sound", KERNEL=="controlC*", ATTRS{id}=="sofhdadsp", RUN+="/bin/sh -c 'echo \"Master Playback Switch\" > /sys/class/sound/ctl-led/speaker/card%n/attach 2>/dev/null || true'"

@@ -1,0 +1,3 @@
+#!/bin/sh
+mkdir -p "$HOME/.local/state"
+exec /usr/bin/sway "$@" >"$HOME/.local/state/sway.log" 2>&1

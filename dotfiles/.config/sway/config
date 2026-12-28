@@ -1,0 +1,171 @@
+# Modern Minimal Sway Config (TokyoNight)
+set $mod Mod4
+set $left h
+set $down j
+set $up k
+set $right l
+set $term foot
+set $menu $HOME/.local/bin/obsidian-ui-ctl launcher
+
+font "pango:JetBrainsMono Nerd Font, Noto Sans Bengali 10"
+
+# Visual & Gaps (Obsidian Minimal, Clean Hairline Borders)
+gaps inner 8
+gaps outer 3
+default_border pixel 1
+default_floating_border pixel 1
+smart_borders on
+smart_gaps on
+
+# Luxury Stealth Neutral Palette
+# class                 border  backgr  text    indicator child_border
+client.focused          #3a3d4a #111217 #e4e6ee #525666   #3a3d4a
+client.focused_inactive #1e2028 #111217 #8e93a6 #1e2028   #1e2028
+client.unfocused        #181920 #0d0e12 #5a5f72 #181920   #181920
+client.urgent           #8f4a54 #111217 #e06c75 #8f4a54   #8f4a54
+
+# Wallpaper (Seamless Obsidian + Debian Logo during session transitions)
+output * bg /usr/share/plymouth/themes/debian-minimal/grub-bg.png fill #0b0c10
+
+# Laptop Display & Touchpad (HP EliteBook 840)
+input type:touchpad {
+    dwt enabled
+    tap enabled
+    natural_scroll enabled
+    middle_emulation enabled
+}
+
+input type:keyboard {
+    xkb_options grp:alt_shift_toggle
+    repeat_delay 260
+    repeat_rate 35
+}
+
+# Idle & Lock
+exec swayidle -w \
+    timeout 600 'swaylock -f -c 0b0c10' \
+    timeout 900 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
+    before-sleep 'swaylock -f -c 0b0c10'
+
+# Core Keybindings
+bindsym $mod+Return exec $term
+bindsym $mod+q kill
+bindsym $mod+Space exec $menu
+bindsym $mod+d exec $menu
+bindsym $mod+Shift+c reload
+bindsym $mod+Shift+e exec swaynag -t warning -m 'Exit Sway session?' -B 'Yes, exit' 'swaymsg exit'
+bindsym $mod+Ctrl+l exec swaylock -f -c 0b0c10
+
+# Quick Apps
+bindsym $mod+b exec x-www-browser
+bindsym $mod+e exec thunar
+
+# Screenshots (Selection -> Clipboard, Full -> ~/Pictures)
+bindsym Print exec sh -c 'grim -g "$(slurp)" - | wl-copy && notify-send "Screenshot" "Area copied to clipboard"'
+bindsym Shift+Print exec sh -c 'grim ~/Pictures/shot-$(date +%Y%m%d-%H%M%S).png && notify-send "Screenshot" "Saved to ~/Pictures"'
+
+# Volume & Brightness
+bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym --locked XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+bindsym --locked XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
+bindsym --locked XF86MonBrightnessDown exec brightnessctl --min-value=1200 set 5%-
+bindsym --locked XF86AudioPlay exec playerctl play-pause
+
+# Focus & Movement
+bindsym $mod+$left focus left
+bindsym $mod+$down focus down
+bindsym $mod+$up focus up
+bindsym $mod+$right focus right
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
+bindsym $mod+Shift+$left move left
+bindsym $mod+Shift+$down move down
+bindsym $mod+Shift+$up move up
+bindsym $mod+Shift+$right move right
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+
+# Layout
+bindsym $mod+v splitv
+bindsym $mod+g splith
+bindsym $mod+f fullscreen toggle
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+t layout toggle split
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+a focus parent
+floating_modifier $mod normal
+
+# Workspaces
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+bindsym $mod+Shift+7 move container to workspace number 7
+bindsym $mod+Shift+8 move container to workspace number 8
+bindsym $mod+Shift+9 move container to workspace number 9
+
+# Resize mode
+mode "resize" {
+    bindsym $left resize shrink width 20px
+    bindsym $down resize grow height 20px
+    bindsym $up resize shrink height 20px
+    bindsym $right resize grow width 20px
+    bindsym Left resize shrink width 20px
+    bindsym Down resize grow height 20px
+    bindsym Up resize shrink height 20px
+    bindsym Right resize grow width 20px
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+
+# Floating rules for dialogs and utilities
+for_window [app_id="(?i)pavucontrol"] floating enable
+for_window [app_id="(?i)blueman-manager"] floating enable
+for_window [app_id="(?i)nm-connection-editor"] floating enable
+for_window [app_id="(?i)^thunar$"] floating enable, resize set 960 640, move position center
+for_window [class="(?i)^thunar$"] floating enable, resize set 960 640, move position center
+for_window [app_id="(?i)galculator"] floating enable
+for_window [app_id="(?i)xarchiver"] floating enable, resize set 820 540, move position center
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="dialog"] floating enable
+
+# Picture-in-Picture (Chrome, Firefox, Chromium, etc.) — compact float, bottom-right, sticky, resizable & draggable
+for_window [title="(?i)^picture[- ]in[- ]picture$"] floating enable, sticky enable, border pixel 1, inhibit_idle visible, resize set 480 270, move position 1420 748
+
+# Environment & Autostart
+exec /usr/libexec/polkit-mate-authentication-agent-1
+
+include /etc/sway/config.d/*
+
+# Ensure bar, notifications, and instant UI daemon start cleanly
+exec_always sh -c 'pgrep -x mako >/dev/null || mako &'
+exec_always sh -c 'pgrep -x waybar >/dev/null || waybar &'
+exec_always sh -c '$HOME/.local/bin/obsidian-ui-ctl hide >/dev/null 2>&1 &'
+
+# Obsidian quick menus
+bindsym $mod+Shift+w exec $HOME/.local/bin/obsidian-ui-ctl wifi
+bindsym $mod+Shift+b exec $HOME/.local/bin/obsidian-ui-ctl bluetooth
+bindsym $mod+n exec $HOME/.local/bin/obsidian-ui-ctl notifications
+bindsym $mod+Shift+n exec makoctl mode -t do-not-disturb
+bindsym $mod+Escape exec $HOME/.local/bin/obsidian-ui-ctl power

@@ -1,0 +1,14 @@
+{
+  "failed-starting-session": "Failed to start session",
+  "login": "Unlock",
+  "login-failed": "Incorrect password",
+  "password": "Password",
+  "password-empty": "Enter password",
+  "power-off": "Shutdown",
+  "session": "Session",
+  "show-password": "Show",
+  "sleep": "Sleep",
+  "reboot": "Reboot",
+  "user": "User",
+  "welcome": "__USERNAME__"
+}

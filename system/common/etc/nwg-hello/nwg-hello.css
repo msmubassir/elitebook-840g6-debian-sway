@@ -1,0 +1,119 @@
+window {
+  background-color: #0b0c10;
+  background-image: url("/usr/share/plymouth/themes/debian-minimal/grub-bg.png");
+  background-size: 100% 100%;
+  background-position: center;
+  color: #e4e6ee;
+  font-family: "JetBrains Mono", "Noto Sans", sans-serif;
+}
+
+#form-wrapper {
+  background: transparent;
+  border: none;
+}
+
+#login-card {
+  background-color: rgba(15, 16, 22, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  padding: 28px 30px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+#welcome-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #7c8194;
+  letter-spacing: 0.6px;
+}
+
+#clock-label {
+  font-size: 38px;
+  font-weight: 700;
+  color: #f4f5f8;
+  letter-spacing: -0.5px;
+}
+
+#date-label {
+  font-size: 12.5px;
+  color: #8b90a3;
+}
+
+#form-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7c8194;
+}
+
+#form-combo button {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  color: #dcdfe8;
+  padding: 7px 12px;
+  box-shadow: none;
+}
+
+#form-combo button:hover {
+  background-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+#password-entry {
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #f4f5f8;
+  padding: 10px 14px;
+  font-size: 14px;
+  caret-color: #e4e6ee;
+  box-shadow: none;
+}
+
+#password-entry:focus {
+  border-color: rgba(255, 255, 255, 0.28);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+checkbutton {
+  color: #7c8194;
+  font-size: 11.5px;
+}
+
+#lbl-message {
+  color: #e06c75;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#login-button {
+  background: none;
+  background-color: #e4e6ee;
+  color: #0f1015;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+#login-button:hover {
+  background-color: #ffffff;
+}
+
+#power-button {
+  background: none;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  color: #9aa0b2;
+  padding: 8px 6px;
+  font-size: 11px;
+  box-shadow: none;
+}
+
+#power-button:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+  color: #f4f5f8;
+}

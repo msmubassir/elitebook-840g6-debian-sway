@@ -1,0 +1,10 @@
+evolution-addressbook-factory.service
+evolution-source-registry.service
+foot-server.service
+foot-server.socket
+gvfs-afc-volume-monitor.service
+gvfs-goa-volume-monitor.service
+gvfs-gphoto2-volume-monitor.service
+localsearch-3.service
+mako.service
+waybar.service

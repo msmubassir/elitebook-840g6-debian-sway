@@ -1,0 +1,27 @@
+Window.SetBackgroundTopColor(0.043137, 0.047059, 0.062745);
+Window.SetBackgroundBottomColor(0.043137, 0.047059, 0.062745);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = Math.Int((Window.GetWidth() - logo.image.GetWidth()) / 2);
+logo.y = Math.Int((Window.GetHeight() - logo.image.GetHeight()) / 2);
+logo.sprite.SetPosition(logo.x, logo.y, 100);
+logo.sprite.SetOpacity(1);
+
+fun refresh_callback() {
+    logo.x = Math.Int((Window.GetWidth() - logo.image.GetWidth()) / 2);
+    logo.y = Math.Int((Window.GetHeight() - logo.image.GetHeight()) / 2);
+    logo.sprite.SetPosition(logo.x, logo.y, 100);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# Suppress ALL boot, shutdown, and reboot text messages using valid script.so callbacks
+fun display_message_callback(text) {
+}
+fun hide_message_callback(text) {
+}
+fun status_callback(status) {
+}
+Plymouth.SetDisplayMessageFunction(display_message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);
+Plymouth.SetUpdateStatusFunction(status_callback);

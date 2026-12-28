@@ -1,0 +1,9 @@
+[Plymouth Theme]
+Name=Debian Minimal
+Description=Clean obsidian background with centered Debian logo
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/debian-minimal
+ScriptFile=/usr/share/plymouth/themes/debian-minimal/debian-minimal.script
+ConsoleLogBackgroundColor=0x0b0c10

@@ -1,0 +1,10 @@
+GRUB_DEFAULT=0
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_TIMEOUT=0
+GRUB_RECORDFAIL_TIMEOUT=0
+GRUB_DISTRIBUTOR=`( . /etc/os-release && echo ${NAME} )`
+GRUB_GFXMODE=1920x1080,auto
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_BACKGROUND=/usr/share/plymouth/themes/debian-minimal/grub-bg.png
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=0 rd.systemd.show_status=false systemd.show_status=false systemd.log_level=emerg systemd.log_target=null rd.udev.log_level=0 udev.log_level=0 vt.global_cursor_default=0 logo.nologo fbcon=vc:2-6"
+GRUB_CMDLINE_LINUX=""
