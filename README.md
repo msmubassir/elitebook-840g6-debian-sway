@@ -23,7 +23,8 @@ No personal apps, no AI tools, no browser profiles, no credentials — just the 
   - Bluetooth manager (`bluetoothctl`)
   - Audio / Mic / Brightness panel (`wpctl` / `brightnessctl`)
   - Power profiles & session menu (`powerprofilesctl` / `systemctl`)
-  - Notification Center & DND (`makoctl` / Mako D-Bus)
+  - Notification Center & DND (`makoctl` / Mako D-Bus, instant clear-all)
+  - Clipboard History overlay (`obsidian-clipboard-watch` / `obsidian-clipboard-save`, searchable text & image previews, pin/unpin, auto-paste via `wtype`)
 - **Foot, Fuzzel & Mako**: matched obsidian dark styling + crisp **JetBrainsMono Nerd Font** & **Noto Sans/Serif Bengali** fallback rules via fontconfig.
 - **Preconfigured lightweight apps**: Kate (Breeze Dark), Thunar, Zathura, imv, Xarchiver, Galculator, btop, pavucontrol, plus Wayland/VA-API flags for Chrome/Chromium/Electron and Qt.
 
@@ -102,10 +103,11 @@ Existing files are automatically backed up to `~/.local/state/elitebook-sway-bac
 | `Super + Shift + b` | Bluetooth panel |
 | `Super + n` | Notification Center |
 | `Super + Shift + n` | Toggle Do Not Disturb |
+| `Super + Shift + v` | Clipboard History overlay |
 | `Super + Escape` | Power menu |
 | `Super + Ctrl + l` | Lock screen (`swaylock`) |
-| `Print` | Area screenshot → clipboard |
-| `Shift + Print` | Full screenshot → `~/Pictures` |
+| `Print` | Area screenshot → `~/Pictures/screenshot` + clipboard |
+| `Shift + Print` | Full screenshot → `~/Pictures/screenshot` + clipboard |
 | `Super + h/j/k/l` (or Arrows) | Move focus (`+Shift` to move window) |
 | `Super + r` | Resize mode |
 | `Super + f` | Fullscreen |

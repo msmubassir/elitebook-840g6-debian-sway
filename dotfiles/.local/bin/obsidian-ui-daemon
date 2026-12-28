@@ -78,6 +78,9 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango, Gtk4LayerShell as Lay
 RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
 SOCK_PATH = RUNTIME_DIR / "obsidian-ui.sock"
 USAGE_FILE = Path.home() / ".local/share/obsidian-launcher-usage.json"
+CLIP_FILE = Path.home() / ".local/share/obsidian-clipboard.json"
+CLIP_IMG_DIR = Path.home() / ".local/share/obsidian-clipboard-images"
+TERMINAL_APPS = {"foot", "alacritty", "kitty", "wezterm", "org.gnome.terminal", "gnome-terminal-server", "konsole", "xterm", "xfce4-terminal"}
 
 CSS = """
 window.obsidian-popup,
@@ -247,6 +250,20 @@ window.launcher-win > overlay {
 .icon-btn:hover {
   background-color: rgba(255, 255, 255, 0.11);
   border-color: rgba(255, 255, 255, 0.16);
+}
+
+.pin-btn {
+  color: #6c7183;
+}
+
+.pin-btn.active {
+  background-color: rgba(229, 192, 123, 0.18);
+  border-color: rgba(229, 192, 123, 0.48);
+  color: #e5c07b;
+}
+
+.pin-btn.active:hover {
+  background-color: rgba(229, 192, 123, 0.28);
 }
 
 .action-primary {
@@ -1553,16 +1570,10 @@ class ObsidianPanelWindow(Gtk.ApplicationWindow):
         title.set_hexpand(True)
         header.append(title)
 
-        refresh_btn = Gtk.Button(label="󰑐")
-        refresh_btn.set_tooltip_text("Refresh notifications")
-        refresh_btn.add_css_class("icon-btn")
-        refresh_btn.connect("clicked", lambda _b: self.refresh_notifications())
-        header.append(refresh_btn)
-
         clear_btn = Gtk.Button(label="Clear")
-        clear_btn.set_tooltip_text("Dismiss active notifications")
+        clear_btn.set_tooltip_text("Clear all notifications and history")
         clear_btn.add_css_class("action-btn")
-        clear_btn.connect("clicked", lambda _b: self._notif_dismiss_all())
+        clear_btn.connect("clicked", lambda _b: self._notif_clear_all())
         header.append(clear_btn)
         box.append(header)
 
@@ -1591,25 +1602,11 @@ class ObsidianPanelWindow(Gtk.ApplicationWindow):
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroll.set_max_content_height(320)
+        scroll.set_max_content_height(340)
         scroll.set_propagate_natural_height(True)
         self.notif_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         scroll.set_child(self.notif_list)
         box.append(scroll)
-
-        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        restore_btn = Gtk.Button(label="󰑎  Restore Last")
-        restore_btn.add_css_class("action-btn")
-        restore_btn.set_hexpand(True)
-        restore_btn.connect("clicked", lambda _b: self._notif_restore())
-        actions.append(restore_btn)
-
-        purge_btn = Gtk.Button(label="󰆴  Clear History")
-        purge_btn.add_css_class("action-btn")
-        purge_btn.set_hexpand(True)
-        purge_btn.connect("clicked", lambda _b: self._notif_clear_history())
-        actions.append(purge_btn)
-        box.append(actions)
 
         self.stack.add_named(box, "notifications")
 
@@ -1629,25 +1626,42 @@ class ObsidianPanelWindow(Gtk.ApplicationWindow):
         self._mako_signal_bar()
         self.refresh_notifications()
 
-    def _notif_dismiss_all(self):
-        run_cmd(["makoctl", "dismiss", "-a"])
-        self._mako_signal_bar()
-        self.refresh_notifications()
-
-    def _notif_restore(self):
-        run_cmd(["makoctl", "restore"])
-        self._mako_signal_bar()
-        self.refresh_notifications()
-
-    def _notif_clear_history(self):
-        # Reload mako to flush in-memory history buffer while keeping current DND mode
+    def _notif_clear_all(self):
         modes = self._mako_bus_json("ListModes")
-        run_cmd(["makoctl", "dismiss", "-a", "--no-history"])
-        run_cmd(["makoctl", "reload"])
-        if "do-not-disturb" in modes:
-            run_cmd(["makoctl", "mode", "-a", "do-not-disturb"])
-        self._mako_signal_bar()
-        self.refresh_notifications()
+        had_dnd = "do-not-disturb" in modes
+        has_history = bool(self._mako_bus_json("ListHistory"))
+
+        # Update UI immediately for instant response
+        self._clear_box(self.notif_list)
+        status = "Active: 0   •   History: 0"
+        if had_dnd:
+            status += "   •   DND ON"
+        self.notif_status_lbl.set_text(status)
+        empty = Gtk.Label(label="No notifications yet", xalign=0.5)
+        empty.add_css_class("muted-label")
+        empty.set_margin_top(20)
+        empty.set_margin_bottom(20)
+        self.notif_list.append(empty)
+
+        def worker():
+            run_cmd(["makoctl", "dismiss", "-a", "--no-history"])
+            if has_history:
+                subprocess.run(["pkill", "-x", "mako"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                time.sleep(0.03)
+                subprocess.Popen(
+                    ["mako"],
+                    env=_clean_child_env(),
+                    start_new_session=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                if had_dnd:
+                    for _ in range(10):
+                        time.sleep(0.04)
+                        if run_cmd(["makoctl", "mode", "-a", "do-not-disturb"]).returncode == 0:
+                            break
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def _notif_val(self, entry, key, default=""):
         v = entry.get(key)
@@ -2096,11 +2110,371 @@ class LauncherWindow(Gtk.ApplicationWindow):
         return False
 
 
+class ClipboardWindow(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Clipboard History")
+        self.add_css_class("launcher-win")
+        self.set_decorated(False)
+        self.set_resizable(True)
+
+        LayerShell.init_for_window(self)
+        LayerShell.set_layer(self, LayerShell.Layer.OVERLAY)
+        LayerShell.set_anchor(self, LayerShell.Edge.TOP, True)
+        LayerShell.set_anchor(self, LayerShell.Edge.BOTTOM, True)
+        LayerShell.set_anchor(self, LayerShell.Edge.LEFT, True)
+        LayerShell.set_anchor(self, LayerShell.Edge.RIGHT, True)
+        LayerShell.set_margin(self, LayerShell.Edge.TOP, 44)
+        LayerShell.set_exclusive_zone(self, -1)
+        LayerShell.set_keyboard_mode(self, LayerShell.KeyboardMode.EXCLUSIVE)
+        LayerShell.set_namespace(self, "obsidian-clipboard")
+
+        key_ctrl = Gtk.EventControllerKey()
+        key_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        key_ctrl.connect("key-pressed", self._on_key_pressed)
+        self.add_controller(key_ctrl)
+
+        self.items = []
+        self.filtered = []
+        self._prev_focused_app = None
+
+        overlay = Gtk.Overlay()
+        backdrop = Gtk.Box()
+        backdrop.add_css_class("launcher-backdrop")
+        backdrop.set_hexpand(True)
+        backdrop.set_vexpand(True)
+        click = Gtk.GestureClick()
+        click.set_button(0)
+        click.connect("pressed", self._on_backdrop_pressed)
+        backdrop.add_controller(click)
+        overlay.set_child(backdrop)
+
+        self.card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.card.add_css_class("launcher-card")
+        self.card.set_size_request(560, 440)
+        self.card.set_halign(Gtk.Align.CENTER)
+        self.card.set_valign(Gtk.Align.CENTER)
+        overlay.add_overlay(self.card)
+        self.set_child(overlay)
+
+        hdr = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        title = Gtk.Label(label="󰅌  Clipboard History", xalign=0)
+        title.add_css_class("section-title")
+        title.set_hexpand(True)
+        hdr.append(title)
+
+        clear_btn = Gtk.Button(label="Clear")
+        clear_btn.set_tooltip_text("Clear unpinned items")
+        clear_btn.add_css_class("action-btn")
+        clear_btn.connect("clicked", lambda _b: self._clear_unpinned())
+        hdr.append(clear_btn)
+        self.card.append(hdr)
+
+        sbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        sbox.add_css_class("search-box")
+        sicon = Gtk.Label(label="󰍉")
+        sicon.add_css_class("search-icon")
+        sbox.append(sicon)
+
+        self.search_entry = Gtk.Entry()
+        self.search_entry.set_placeholder_text("Search clipboard history...")
+        self.search_entry.add_css_class("search-input")
+        self.search_entry.set_hexpand(True)
+        self.search_entry.connect("changed", lambda _e: self._apply_filter())
+        sbox.append(self.search_entry)
+
+        self.count_lbl = Gtk.Label(label="")
+        self.count_lbl.add_css_class("count-pill")
+        sbox.append(self.count_lbl)
+        self.card.append(sbox)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_vexpand(True)
+        self.list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        scroll.set_child(self.list_box)
+        self.card.append(scroll)
+
+        hints = Gtk.Label(label="Click / Enter: Paste (or Copy)   •   󰐃 Pin   •   Esc: Close", xalign=0.5)
+        hints.add_css_class("hint-bar")
+        self.card.append(hints)
+
+    def _item_key(self, it: dict):
+        if it.get("type") == "image":
+            return ("image", it.get("hash", ""))
+        return ("text", it.get("text", ""))
+
+    def _load_items(self):
+        if CLIP_FILE.exists():
+            try:
+                data = json.loads(CLIP_FILE.read_text())
+                if isinstance(data, list):
+                    valid = []
+                    for it in data:
+                        if not isinstance(it, dict):
+                            continue
+                        if it.get("type") == "image":
+                            if it.get("path") and Path(it["path"]).exists():
+                                valid.append(it)
+                        elif isinstance(it.get("text"), str):
+                            it.setdefault("type", "text")
+                            valid.append(it)
+                    pinned = [it for it in valid if it.get("pinned")]
+                    unpinned = [it for it in valid if not it.get("pinned")]
+                    return pinned + unpinned
+            except Exception:
+                pass
+        return []
+
+    def _save_items(self):
+        CLIP_FILE.parent.mkdir(parents=True, exist_ok=True)
+        pinned = [it for it in self.items if it.get("pinned")]
+        unpinned = [it for it in self.items if not it.get("pinned")]
+        self.items = pinned + unpinned
+
+        keep_paths = {it.get("path") for it in self.items if it.get("type") == "image" and it.get("path")}
+        if CLIP_IMG_DIR.exists():
+            for f in CLIP_IMG_DIR.iterdir():
+                if f.is_file() and str(f) not in keep_paths:
+                    try:
+                        f.unlink()
+                    except OSError:
+                        pass
+
+        tmp = CLIP_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.items, ensure_ascii=False))
+        os.replace(tmp, CLIP_FILE)
+
+    def show_clipboard(self):
+        self._prev_focused_app = self._get_focused_app()
+        self.items = self._load_items()
+        self.search_entry.set_text("")
+        self._apply_filter()
+        if not self.get_visible():
+            self.present()
+        GLib.idle_add(lambda: (self.search_entry.grab_focus(), False)[1])
+        GLib.timeout_add(50, lambda: (self.search_entry.grab_focus() if self.get_visible() else None, False)[1])
+
+    def hide_clipboard(self):
+        if self.get_visible():
+            self.set_visible(False)
+
+    def _on_backdrop_pressed(self, _gesture, _n, x, y):
+        ok, rect = self.card.compute_bounds(self.get_child())
+        if ok and (
+            rect.origin.x <= x <= rect.origin.x + rect.size.width
+            and rect.origin.y <= y <= rect.origin.y + rect.size.height
+        ):
+            return
+        self.hide_clipboard()
+
+    def _on_key_pressed(self, _ctrl, keyval, _keycode, _state):
+        if keyval == Gdk.KEY_Escape:
+            self.hide_clipboard()
+            return True
+        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            if self.filtered:
+                self._activate_item(self.filtered[0])
+            return True
+        return False
+
+    def _get_focused_app(self):
+        try:
+            out = subprocess.run(
+                ["swaymsg", "-t", "get_tree"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=0.5,
+            ).stdout
+            tree = json.loads(out)
+
+            def find_focused(node):
+                if node.get("focused"):
+                    return node
+                for ch in node.get("nodes", []) + node.get("floating_nodes", []):
+                    res = find_focused(ch)
+                    if res is not None:
+                        return res
+                return None
+
+            focused = find_focused(tree)
+            if not focused:
+                return None
+            app_id = (focused.get("app_id") or "").lower()
+            if not app_id:
+                app_id = (focused.get("window_properties", {}).get("class") or "").lower()
+            return app_id or "unknown"
+        except Exception:
+            return None
+
+    def _activate_item(self, item: dict):
+        focused_app = self._prev_focused_app
+        self.hide_clipboard()
+
+        if item.get("type") == "image":
+            img_path = item.get("path", "")
+            mime = item.get("mime", "image/png")
+            if img_path and Path(img_path).exists():
+                data = Path(img_path).read_bytes()
+                subprocess.Popen(
+                    ["wl-copy", "--type", mime],
+                    stdin=subprocess.PIPE,
+                    env=_clean_child_env(),
+                    start_new_session=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                ).communicate(input=data)
+        else:
+            text = item.get("text", "")
+            subprocess.Popen(
+                ["wl-copy"],
+                stdin=subprocess.PIPE,
+                env=_clean_child_env(),
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ).communicate(input=text.encode("utf-8"))
+
+        if focused_app:
+            is_term = any(t in focused_app for t in TERMINAL_APPS)
+
+            def do_paste():
+                cmd = (
+                    ["wtype", "-d", "25", "-M", "ctrl", "-M", "shift", "-P", "v", "-p", "v", "-m", "shift", "-m", "ctrl"]
+                    if is_term
+                    else ["wtype", "-d", "25", "-M", "ctrl", "-P", "v", "-p", "v", "-m", "ctrl"]
+                )
+                subprocess.Popen(
+                    cmd,
+                    env=_clean_child_env(),
+                    start_new_session=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                return False
+
+            GLib.timeout_add(180, do_paste)
+
+    def _toggle_pin(self, item: dict):
+        key = self._item_key(item)
+        for it in self.items:
+            if self._item_key(it) == key:
+                it["pinned"] = not it.get("pinned", False)
+                break
+        self._save_items()
+        self._apply_filter()
+
+    def _delete_item(self, item: dict):
+        key = self._item_key(item)
+        self.items = [it for it in self.items if self._item_key(it) != key]
+        self._save_items()
+        self._apply_filter()
+
+    def _clear_unpinned(self):
+        self.items = [it for it in self.items if it.get("pinned")]
+        self._save_items()
+        self._apply_filter()
+
+    def _apply_filter(self):
+        q = self.search_entry.get_text().strip().lower()
+        self.filtered = []
+        for it in self.items:
+            if not q:
+                self.filtered.append(it)
+            elif it.get("type") == "image":
+                if "image" in q or "img" in q or "png" in q:
+                    self.filtered.append(it)
+            elif q in it.get("text", "").lower():
+                self.filtered.append(it)
+
+        self.count_lbl.set_text(f"{len(self.filtered)} items")
+
+        child = self.list_box.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.list_box.remove(child)
+            child = nxt
+
+        if not self.filtered:
+            empty = Gtk.Label(label="Clipboard history is empty", xalign=0.5)
+            empty.add_css_class("muted-label")
+            empty.set_margin_top(28)
+            self.list_box.append(empty)
+            return
+
+        for it in self.filtered[:35]:
+            pinned = bool(it.get("pinned"))
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.add_css_class("item-box")
+            if pinned:
+                row.add_css_class("connected")
+
+            pick_btn = Gtk.Button()
+            pick_btn.add_css_class("action-btn")
+            pick_btn.set_hexpand(True)
+
+            if it.get("type") == "image":
+                content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                img_path = it.get("path", "")
+                try:
+                    tex = Gdk.Texture.new_from_filename(img_path)
+                    pic = Gtk.Picture.new_for_paintable(tex)
+                    pic.set_size_request(84, 52)
+                    pic.set_content_fit(Gtk.ContentFit.COVER)
+                    pic.set_can_shrink(True)
+                    content.append(pic)
+                    dims = f"{tex.get_width()}×{tex.get_height()}"
+                except Exception:
+                    dims = "Image"
+                kb = max(1, int(it.get("size", 0) // 1024))
+                meta_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                meta_col.set_valign(Gtk.Align.CENTER)
+                t_lbl = Gtk.Label(label=f"󰋩  Image ({dims})", xalign=0)
+                t_lbl.add_css_class("item-title")
+                s_lbl = Gtk.Label(label=f"{kb} KB  •  Click to paste/copy", xalign=0)
+                s_lbl.add_css_class("muted-label")
+                meta_col.append(t_lbl)
+                meta_col.append(s_lbl)
+                content.append(meta_col)
+                pick_btn.set_child(content)
+            else:
+                raw = it.get("text", "")
+                preview = " ".join(raw.split())
+                if len(preview) > 90:
+                    preview = preview[:90] + "…"
+                lbl = Gtk.Label(label=preview, xalign=0)
+                lbl.set_ellipsize(Pango.EllipsizeMode.END)
+                pick_btn.set_child(lbl)
+
+            pick_btn.connect("clicked", lambda _b, item=it: self._activate_item(item))
+            row.append(pick_btn)
+
+            pin_btn = Gtk.Button(label="󰐃" if pinned else "󰤱")
+            pin_btn.set_tooltip_text("Unpin" if pinned else "Pin to top")
+            pin_btn.add_css_class("icon-btn")
+            pin_btn.add_css_class("pin-btn")
+            if pinned:
+                pin_btn.add_css_class("active")
+            pin_btn.set_valign(Gtk.Align.CENTER)
+            pin_btn.connect("clicked", lambda _b, item=it: self._toggle_pin(item))
+            row.append(pin_btn)
+
+            del_btn = Gtk.Button(label="󰅖")
+            del_btn.set_tooltip_text("Remove")
+            del_btn.add_css_class("close-btn")
+            del_btn.set_valign(Gtk.Align.CENTER)
+            del_btn.connect("clicked", lambda _b, item=it: self._delete_item(item))
+            row.append(del_btn)
+
+            self.list_box.append(row)
+
+
 class ObsidianUIDaemon(Adw.Application):
     def __init__(self):
         super().__init__(application_id="dev.obsidian.ui.daemon", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.panel = None
         self.launcher = None
+        self.clipboard = None
         self._last_cmd = ("", 0.0)
 
     def do_activate(self):
@@ -2114,6 +2488,7 @@ class ObsidianUIDaemon(Adw.Application):
 
         self.panel = None
         self.launcher = None
+        self.clipboard = None
         self._start_socket_server()
 
     def _start_socket_server(self):
@@ -2158,12 +2533,20 @@ class ObsidianUIDaemon(Adw.Application):
         if self.launcher is not None:
             self.launcher.hide_launcher()
 
+    def _close_clipboard(self):
+        if self.clipboard is not None:
+            self.clipboard.hide_clipboard()
+
     def _on_panel_destroy(self, *_args):
         self.panel = None
         gc.collect()
 
     def _on_launcher_destroy(self, *_args):
         self.launcher = None
+        gc.collect()
+
+    def _on_clipboard_destroy(self, *_args):
+        self.clipboard = None
         gc.collect()
 
     def handle_command(self, cmd: str):
@@ -2176,8 +2559,10 @@ class ObsidianUIDaemon(Adw.Application):
         if cmd == "hide":
             self._close_panel()
             self._close_launcher()
+            self._close_clipboard()
         elif cmd == "launcher":
             self._close_panel()
+            self._close_clipboard()
             if self.launcher is not None and self.launcher.get_visible():
                 self._close_launcher()
             else:
@@ -2185,8 +2570,19 @@ class ObsidianUIDaemon(Adw.Application):
                     self.launcher = LauncherWindow(self)
                     self.launcher.connect("destroy", self._on_launcher_destroy)
                 self.launcher.show_launcher()
+        elif cmd == "clipboard":
+            self._close_panel()
+            self._close_launcher()
+            if self.clipboard is not None and self.clipboard.get_visible():
+                self._close_clipboard()
+            else:
+                if self.clipboard is None:
+                    self.clipboard = ClipboardWindow(self)
+                    self.clipboard.connect("destroy", self._on_clipboard_destroy)
+                self.clipboard.show_clipboard()
         elif cmd in ("wifi", "bluetooth", "audio", "notifications", "power"):
             self._close_launcher()
+            self._close_clipboard()
             if self.panel is not None:
                 self.panel._cancel_blur_timer()
             if self.panel is not None and self.panel.get_visible() and self.panel.current_tab == cmd:

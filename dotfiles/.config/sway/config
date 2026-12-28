@@ -60,9 +60,9 @@ bindsym $mod+Ctrl+l exec swaylock -f -c 0b0c10
 bindsym $mod+b exec x-www-browser
 bindsym $mod+e exec thunar
 
-# Screenshots (Selection -> Clipboard, Full -> ~/Pictures)
-bindsym Print exec sh -c 'grim -g "$(slurp)" - | wl-copy && notify-send "Screenshot" "Area copied to clipboard"'
-bindsym Shift+Print exec sh -c 'grim ~/Pictures/shot-$(date +%Y%m%d-%H%M%S).png && notify-send "Screenshot" "Saved to ~/Pictures"'
+# Screenshots (Area & Full -> ~/Pictures/screenshot + Clipboard)
+bindsym Print exec sh -c 'dir="$HOME/Pictures/screenshot"; mkdir -p "$dir"; region=$(slurp) || exit 0; file="$dir/shot-$(date +%Y%m%d-%H%M%S).png"; grim -g "$region" "$file" && wl-copy --type image/png < "$file" && notify-send "Screenshot" "Area saved & copied"'
+bindsym Shift+Print exec sh -c 'dir="$HOME/Pictures/screenshot"; mkdir -p "$dir"; file="$dir/shot-$(date +%Y%m%d-%H%M%S).png"; grim "$file" && wl-copy --type image/png < "$file" && notify-send "Screenshot" "Full screenshot saved & copied"'
 
 # Volume & Brightness
 bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
@@ -162,10 +162,12 @@ include /etc/sway/config.d/*
 exec_always sh -c 'pgrep -x mako >/dev/null || mako &'
 exec_always sh -c 'pgrep -x waybar >/dev/null || waybar &'
 exec_always sh -c '$HOME/.local/bin/obsidian-ui-ctl hide >/dev/null 2>&1 &'
+exec_always sh -c 'pgrep -f "[o]bsidian-clipboard-save" >/dev/null || $HOME/.local/bin/obsidian-clipboard-watch &'
 
 # Obsidian quick menus
 bindsym $mod+Shift+w exec $HOME/.local/bin/obsidian-ui-ctl wifi
 bindsym $mod+Shift+b exec $HOME/.local/bin/obsidian-ui-ctl bluetooth
 bindsym $mod+n exec $HOME/.local/bin/obsidian-ui-ctl notifications
 bindsym $mod+Shift+n exec makoctl mode -t do-not-disturb
+bindsym $mod+Shift+v exec $HOME/.local/bin/obsidian-ui-ctl clipboard
 bindsym $mod+Escape exec $HOME/.local/bin/obsidian-ui-ctl power

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec wl-paste --watch "$HOME/.local/bin/obsidian-clipboard-save"

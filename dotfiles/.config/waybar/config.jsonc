@@ -17,6 +17,7 @@
     "network",
     "custom/bluetooth",
     "custom/battery",
+    "custom/clipboard",
     "custom/notifications",
     "tray",
     "custom/power"
@@ -146,6 +147,13 @@
     "exec": "exec __HOME__/.local/bin/waybar-battery",
     "return-type": "json",
     "on-click": "__HOME__/.local/bin/obsidian-ui-ctl power"
+  },
+
+  "custom/clipboard": {
+    "format": "󰅌",
+    "tooltip": true,
+    "tooltip-format": "Clipboard History (Super + Shift + V)",
+    "on-click": "__HOME__/.local/bin/obsidian-ui-ctl clipboard"
   },
 
   "custom/notifications": {

@@ -93,6 +93,7 @@ window#waybar.empty #window {
 #network,
 #custom-bluetooth,
 #custom-battery,
+#custom-clipboard,
 #custom-notifications {
   padding: 2px 9px;
   margin: 3px 1px;
@@ -193,6 +194,7 @@ window#waybar.empty #window {
 #network:hover,
 #custom-bluetooth:hover,
 #custom-battery:hover,
+#custom-clipboard:hover,
 #custom-notifications:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;

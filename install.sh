@@ -191,6 +191,8 @@ install_dotfiles() {
     sed -i "s|__HOME__|${TARGET_HOME}|g" "$TARGET_HOME/.config/waybar/config.jsonc"
     chmod +x \
       "$TARGET_HOME/.local/bin/obsidian-ui-daemon" \
+      "$TARGET_HOME/.local/bin/obsidian-clipboard-watch" \
+      "$TARGET_HOME/.local/bin/obsidian-clipboard-save" \
       "$TARGET_HOME/.local/bin/obsidian-launcher" \
       "$TARGET_HOME/.local/bin/obsidian-panel" \
       "$TARGET_HOME/.local/bin/waybar-battery" \

@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CLIP_FILE = Path.home() / ".local/share/obsidian-clipboard.json"
+IMG_DIR = Path.home() / ".local/share/obsidian-clipboard-images"
+MAX_ITEMS = 50
+MAX_TEXT_BYTES = 100_000
+MAX_IMG_BYTES = 10_000_000
+
+
+def load_items():
+    if CLIP_FILE.exists():
+        try:
+            data = json.loads(CLIP_FILE.read_text())
+            if isinstance(data, list):
+                return [it for it in data if isinstance(it, dict)]
+        except Exception:
+            pass
+    return []
+
+
+def save_items(items):
+    CLIP_FILE.parent.mkdir(parents=True, exist_ok=True)
+    pinned = [it for it in items if it.get("pinned")]
+    unpinned = [it for it in items if not it.get("pinned")][:MAX_ITEMS]
+    final = pinned + unpinned
+
+    keep_paths = {it.get("path") for it in final if it.get("type") == "image" and it.get("path")}
+    if IMG_DIR.exists():
+        for f in IMG_DIR.iterdir():
+            if f.is_file() and str(f) not in keep_paths:
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
+
+    tmp = CLIP_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(final, ensure_ascii=False))
+    os.replace(tmp, CLIP_FILE)
+
+
+def get_mime_types():
+    res = subprocess.run(
+        ["wl-paste", "--list-types"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        timeout=1.5,
+    )
+    if res.returncode != 0:
+        return []
+    return [line.strip() for line in res.stdout.splitlines() if line.strip()]
+
+
+def main():
+    # Drain stdin passed by wl-paste --watch so it doesn't SIGPIPE
+    _ = sys.stdin.buffer.read(MAX_TEXT_BYTES)
+
+    types = get_mime_types()
+    if not types:
+        return
+
+    img_mime = None
+    for candidate in ("image/png", "image/jpeg", "image/webp"):
+        if candidate in types:
+            img_mime = candidate
+            break
+
+    items = load_items()
+
+    if img_mime:
+        res = subprocess.run(
+            ["wl-paste", "--type", img_mime],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=2.0,
+        )
+        data = res.stdout
+        if not data or len(data) > MAX_IMG_BYTES:
+            return
+        digest = hashlib.sha256(data).hexdigest()[:16]
+        ext = img_mime.split("/")[-1]
+        IMG_DIR.mkdir(parents=True, exist_ok=True)
+        img_path = IMG_DIR / f"{digest}.{ext}"
+        if not img_path.exists():
+            img_path.write_bytes(data)
+
+        was_pinned = any(it.get("type") == "image" and it.get("hash") == digest and it.get("pinned") for it in items)
+        items = [it for it in items if not (it.get("type") == "image" and it.get("hash") == digest)]
+        new_entry = {
+            "type": "image",
+            "mime": img_mime,
+            "path": str(img_path),
+            "hash": digest,
+            "size": len(data),
+            "ts": int(time.time()),
+            "pinned": was_pinned,
+        }
+        items.insert(0, new_entry)
+        save_items(items)
+        return
+
+    if any(t.startswith("text/plain") for t in types):
+        res = subprocess.run(
+            ["wl-paste", "--no-newline", "--type", "text/plain;charset=utf-8"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=1.5,
+        )
+        if res.returncode != 0 or not res.stdout:
+            res = subprocess.run(
+                ["wl-paste", "--no-newline"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                timeout=1.5,
+            )
+        raw = res.stdout
+        if not raw or len(raw) > MAX_TEXT_BYTES:
+            return
+        text = raw.decode("utf-8", errors="ignore")
+        if not text.strip():
+            return
+
+        was_pinned = any(it.get("type", "text") == "text" and it.get("text") == text and it.get("pinned") for it in items)
+        items = [it for it in items if not (it.get("type", "text") == "text" and it.get("text") == text)]
+        new_entry = {
+            "type": "text",
+            "text": text,
+            "ts": int(time.time()),
+            "pinned": was_pinned,
+        }
+        items.insert(0, new_entry)
+        save_items(items)
+
+
+if __name__ == "__main__":
+    main()
