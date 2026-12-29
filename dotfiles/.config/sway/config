@@ -167,8 +167,8 @@ exec /usr/libexec/polkit-mate-authentication-agent-1
 
 include /etc/sway/config.d/*
 
-# Ensure bar, notifications, and instant UI daemon start cleanly
-exec_always sh -c 'pgrep -x mako >/dev/null || mako &'
+# Ensure bar, notifications (swaync), and clipboard watcher start cleanly
+exec_always sh -c 'pgrep -x swaync >/dev/null || swaync &'
 exec_always sh -c 'pgrep -x waybar >/dev/null || waybar &'
 exec_always sh -c 'pgrep -f "[o]bsidian-clipboard-save" >/dev/null || $HOME/.local/bin/obsidian-clipboard-watch &'
 exec_always sh -c 'pgrep -x sway-sync >/dev/null || $HOME/.local/bin/sway-sync &'
@@ -176,7 +176,7 @@ exec_always sh -c 'pgrep -x sway-sync >/dev/null || $HOME/.local/bin/sway-sync &
 # Obsidian quick menus
 bindsym $mod+Shift+w exec $HOME/.local/bin/obsidian-ui-ctl wifi
 bindsym $mod+Shift+b exec $HOME/.local/bin/obsidian-ui-ctl bluetooth
-bindsym $mod+n exec $HOME/.local/bin/obsidian-ui-ctl notifications
-bindsym $mod+Shift+n exec makoctl mode -t do-not-disturb
+bindsym $mod+n exec swaync-client -t -sw
+bindsym $mod+Shift+n exec swaync-client -d -sw
 bindsym $mod+Shift+v exec $HOME/.local/bin/obsidian-ui-ctl clipboard
 bindsym $mod+Escape exec $HOME/.local/bin/obsidian-ui-ctl power

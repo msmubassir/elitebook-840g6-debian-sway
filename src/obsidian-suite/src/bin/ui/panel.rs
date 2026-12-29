@@ -38,14 +38,6 @@ struct AudioEndpoint {
     is_def: bool,
 }
 
-#[derive(Clone)]
-struct NotifItem {
-    id: i64,
-    app_name: String,
-    summary: String,
-    body: String,
-}
-
 pub struct ObsidianPanelWindow {
     pub win: gtk::ApplicationWindow,
     card: gtk::Box,
@@ -339,7 +331,7 @@ impl ObsidianPanelWindow {
         audio_box.append(&dev_scroll);
         stack.add_named(&audio_box, Some("audio"));
 
-        // --- Build Notifications Page ---
+        // --- Build Notifications Page (SwayNC) ---
         let notif_box = gtk::Box::new(gtk::Orientation::Vertical, 10);
         let notif_hdr = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         let notif_title = gtk::Label::new(Some("Notifications"));
@@ -349,7 +341,7 @@ impl ObsidianPanelWindow {
         notif_hdr.append(&notif_title);
 
         let notif_clear_btn = gtk::Button::with_label("Clear");
-        notif_clear_btn.set_tooltip_text(Some("Clear all notifications and history"));
+        notif_clear_btn.set_tooltip_text(Some("Clear all notifications"));
         notif_clear_btn.add_css_class("icon-btn");
         notif_hdr.append(&notif_clear_btn);
         notif_box.append(&notif_hdr);
@@ -360,7 +352,7 @@ impl ObsidianPanelWindow {
         dnd_labels.set_hexpand(true);
         let dnd_title = gtk::Label::new(Some("Do Not Disturb"));
         dnd_title.set_xalign(0.0);
-        let dnd_sub = gtk::Label::new(Some("Silence popup banners (still saved to history)"));
+        let dnd_sub = gtk::Label::new(Some("Silence popup banners (still saved to drawer)"));
         dnd_sub.set_xalign(0.0);
         dnd_sub.add_css_class("muted-label");
         dnd_labels.append(&dnd_title);
@@ -377,9 +369,13 @@ impl ObsidianPanelWindow {
         notif_status_lbl.add_css_class("muted-label");
         notif_box.append(&notif_status_lbl);
 
+        let open_cc_btn = gtk::Button::with_label("󰂚  Open Notification Drawer (Super + N)");
+        open_cc_btn.add_css_class("power-tile");
+        notif_box.append(&open_cc_btn);
+
         let notif_scroll = gtk::ScrolledWindow::new();
         notif_scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-        notif_scroll.set_max_content_height(340);
+        notif_scroll.set_max_content_height(260);
         notif_scroll.set_propagate_natural_height(true);
         let notif_list = gtk::Box::new(gtk::Orientation::Vertical, 6);
         notif_scroll.set_child(Some(&notif_list));
@@ -685,15 +681,18 @@ impl ObsidianPanelWindow {
         }
         {
             let me = this.clone();
+            open_cc_btn.connect_clicked(move |_| {
+                me.hide_panel();
+                spawn_detached("swaync-client", &["-op", "-sw"]);
+            });
+        }
+        {
+            let me = this.clone();
             this.dnd_switch.connect_state_set(move |_, state| {
                 if me.dnd_updating.get() {
                     return glib::Propagation::Proceed;
                 }
-                if state {
-                    run_cmd("makoctl", &["mode", "-a", "do-not-disturb"]);
-                } else {
-                    run_cmd("makoctl", &["mode", "-r", "do-not-disturb"]);
-                }
+                run_cmd("swaync-client", &[if state { "-dn" } else { "-df" }, "-sw"]);
                 let me2 = me.clone();
                 glib::idle_add_local_once(move || me2.refresh_notifications());
                 glib::Propagation::Proceed
@@ -1758,191 +1757,60 @@ impl ObsidianPanelWindow {
         self.refresh_audio();
     }
 
-    // ==================== NOTIFICATIONS ====================
-    fn mako_bus_json(method: &str) -> serde_json::Value {
-        let (rc, out, _) = run_cmd(
+    // ==================== NOTIFICATIONS (SwayNC) ====================
+    fn swaync_status(&self) -> (bool, usize) {
+        let (_, out, _) = run_cmd(
             "busctl",
             &[
                 "--user",
                 "--json=short",
                 "call",
-                "org.freedesktop.Notifications",
-                "/fr/emersion/Mako",
-                "fr.emersion.Mako",
-                method,
+                "org.erikreider.swaync.cc",
+                "/org/erikreider/swaync/cc",
+                "org.erikreider.swaync.cc",
+                "GetSubscribeData",
             ],
         );
-        if rc != 0 || out.trim().is_empty() {
-            return serde_json::Value::Array(Vec::new());
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(&out) {
+            if let Some(tuple) = val.get("data").and_then(|d| d.get(0)).and_then(|x| x.as_array()) {
+                let dnd = tuple.first().and_then(|v| v.as_bool()).unwrap_or(false);
+                let cnt = tuple.get(2).and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                return (dnd, cnt);
+            }
         }
-        serde_json::from_str::<serde_json::Value>(&out)
-            .ok()
-            .and_then(|v| v.get("data").and_then(|d| d.get(0)).cloned())
-            .unwrap_or_else(|| serde_json::Value::Array(Vec::new()))
-    }
-
-    fn parse_notif_list(val: &serde_json::Value) -> Vec<NotifItem> {
-        let mut out = Vec::new();
-        let Some(arr) = val.as_array() else {
-            return out;
-        };
-        for item in arr {
-            let get_str = |k: &str, def: &str| -> String {
-                item.get(k)
-                    .and_then(|v| v.get("data"))
-                    .and_then(|d| d.as_str())
-                    .unwrap_or(def)
-                    .to_string()
-            };
-            let id = item
-                .get("id")
-                .and_then(|v| v.get("data"))
-                .and_then(|d| d.as_i64())
-                .unwrap_or(0);
-            out.push(NotifItem {
-                id,
-                app_name: {
-                    let a = get_str("app-name", "");
-                    if a.is_empty() { "System".into() } else { a }
-                },
-                summary: {
-                    let s = get_str("summary", "");
-                    if s.is_empty() { "(No title)".into() } else { s }
-                },
-                body: get_str("body", "").trim().to_string(),
-            });
-        }
-        out
-    }
-
-    fn add_notif_card(self: &Rc<Self>, entry: &NotifItem, is_active: bool) {
-        let card = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        card.add_css_class("item-box");
-        if is_active {
-            card.add_css_class("connected");
-        }
-        let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        col.set_hexpand(true);
-
-        let tag = if is_active { "Active" } else { "History" };
-        let meta = gtk::Label::new(Some(&format!("{}  •  {tag}", entry.app_name)));
-        meta.set_xalign(0.0);
-        meta.add_css_class("muted-label");
-        meta.set_ellipsize(pango::EllipsizeMode::End);
-        col.append(&meta);
-
-        let title = gtk::Label::new(Some(&entry.summary));
-        title.set_xalign(0.0);
-        title.set_wrap(true);
-        title.set_wrap_mode(pango::WrapMode::WordChar);
-        col.append(&title);
-
-        if !entry.body.is_empty() {
-            let bl = gtk::Label::new(Some(&entry.body));
-            bl.set_xalign(0.0);
-            bl.add_css_class("muted-label");
-            bl.set_wrap(true);
-            bl.set_wrap_mode(pango::WrapMode::WordChar);
-            bl.set_lines(3);
-            bl.set_ellipsize(pango::EllipsizeMode::End);
-            col.append(&bl);
-        }
-        card.append(&col);
-
-        if is_active && entry.id > 0 {
-            let btn = gtk::Button::with_label("󰅖");
-            btn.set_tooltip_text(Some("Dismiss"));
-            btn.add_css_class("close-btn");
-            btn.set_valign(gtk::Align::Center);
-            btn.set_size_request(30, 30);
-            let me = self.clone();
-            let nid = entry.id;
-            btn.connect_clicked(move |_| {
-                run_cmd("makoctl", &["dismiss", "-n", &nid.to_string()]);
-                me.refresh_notifications();
-            });
-            card.append(&btn);
-        }
-        self.notif_list.append(&card);
+        (false, 0)
     }
 
     pub fn refresh_notifications(self: &Rc<Self>) {
-        let modes = Self::mako_bus_json("ListModes");
-        let dnd = modes
-            .as_array()
-            .map(|a| a.iter().any(|v| v.as_str() == Some("do-not-disturb")))
-            .unwrap_or(false);
-
+        let (dnd, count) = self.swaync_status();
         self.dnd_updating.set(true);
         self.dnd_switch.set_active(dnd);
         self.dnd_switch.set_state(dnd);
         self.dnd_updating.set(false);
 
-        let active = Self::parse_notif_list(&Self::mako_bus_json("ListNotifications"));
-        let history = Self::parse_notif_list(&Self::mako_bus_json("ListHistory"));
         clear_box(&self.notif_list);
-
-        let mut status = format!("Active: {}   •   History: {}", active.len(), history.len());
+        let mut status = format!("Notifications in drawer: {count}");
         if dnd {
             status.push_str("   •   DND ON");
         }
         self.notif_status_lbl.set_text(&status);
 
-        if active.is_empty() && history.is_empty() {
-            let empty = gtk::Label::new(Some("No notifications yet"));
-            empty.set_xalign(0.5);
-            empty.add_css_class("muted-label");
-            empty.set_margin_top(20);
-            empty.set_margin_bottom(20);
-            self.notif_list.append(&empty);
-            return;
-        }
-
-        for e in &active {
-            self.add_notif_card(e, true);
-        }
-        for e in &history {
-            self.add_notif_card(e, false);
-        }
+        let info = gtk::Label::new(Some(if count > 0 {
+            "Click 'Open Notification Drawer' above (or Super + N) to view, reply, or accept/decline calls."
+        } else {
+            "No pending notifications"
+        }));
+        info.set_xalign(0.5);
+        info.set_wrap(true);
+        info.add_css_class("muted-label");
+        info.set_margin_top(16);
+        info.set_margin_bottom(16);
+        self.notif_list.append(&info);
     }
 
     fn notif_clear_all(self: &Rc<Self>) {
-        let modes = Self::mako_bus_json("ListModes");
-        let had_dnd = modes
-            .as_array()
-            .map(|a| a.iter().any(|v| v.as_str() == Some("do-not-disturb")))
-            .unwrap_or(false);
-        let has_history = !Self::parse_notif_list(&Self::mako_bus_json("ListHistory")).is_empty();
-
-        clear_box(&self.notif_list);
-        let mut status = "Active: 0   •   History: 0".to_string();
-        if had_dnd {
-            status.push_str("   •   DND ON");
-        }
-        self.notif_status_lbl.set_text(&status);
-        let empty = gtk::Label::new(Some("No notifications yet"));
-        empty.set_xalign(0.5);
-        empty.add_css_class("muted-label");
-        empty.set_margin_top(20);
-        empty.set_margin_bottom(20);
-        self.notif_list.append(&empty);
-
-        thread::spawn(move || {
-            let _ = run_cmd("makoctl", &["dismiss", "-a", "--no-history"]);
-            if has_history {
-                let _ = run_cmd("pkill", &["-x", "mako"]);
-                thread::sleep(Duration::from_millis(30));
-                spawn_detached("mako", &[]);
-                if had_dnd {
-                    for _ in 0..10 {
-                        thread::sleep(Duration::from_millis(40));
-                        if run_cmd("makoctl", &["mode", "-a", "do-not-disturb"]).0 == 0 {
-                            break;
-                        }
-                    }
-                }
-            }
-        });
+        run_cmd("swaync-client", &["-C", "-sw"]);
+        self.refresh_notifications();
     }
 
     // ==================== POWER ====================

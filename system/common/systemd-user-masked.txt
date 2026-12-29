@@ -7,4 +7,5 @@ gvfs-goa-volume-monitor.service
 gvfs-gphoto2-volume-monitor.service
 localsearch-3.service
 mako.service
+swaync.service
 waybar.service

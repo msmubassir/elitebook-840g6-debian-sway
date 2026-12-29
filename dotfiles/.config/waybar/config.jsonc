@@ -225,8 +225,8 @@
   "custom/notifications": {
     "exec": "exec __HOME__/.local/bin/waybar-notifications",
     "return-type": "json",
-    "on-click": "__HOME__/.local/bin/obsidian-ui-ctl notifications",
-    "on-click-right": "makoctl mode -t do-not-disturb"
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw"
   },
 
   "tray": {

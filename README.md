@@ -23,9 +23,9 @@ No personal apps, no AI tools, no browser profiles, no credentials — just the 
   - Bluetooth manager (`bluetoothctl`)
   - Audio / Mic / Brightness panel (`wpctl` / `brightnessctl` with coral-red muted states)
   - Power profiles & session menu (`powerprofilesctl` / `systemctl`)
-  - Notification Center & DND (`makoctl` / Mako D-Bus, instant clear-all)
+  - Notification Center & DND (`swaync` + `swaync-client`, 3s normal timeout, persistent call popups with action buttons & inline reply)
   - Clipboard History overlay (`obsidian-clipboard-watch` + Rust `obsidian-clipboard-save`, searchable text & SHA-256 image previews, pin/unpin, auto-paste via `wtype`)
-- **Foot, Fuzzel, Mako & btop**: matched Obsidian + Emerald dark-slate (`#121821`–`#141b24`) styling + crisp **Cantarell**, **JetBrainsMono Nerd Font** & **Noto Sans/Serif Bengali** fallback rules via fontconfig.
+- **Foot, Fuzzel, SwayNC & btop**: matched Obsidian + Emerald dark-slate (`#121821`–`#141b24`) styling + crisp **Cantarell**, **JetBrainsMono Nerd Font** & **Noto Sans/Serif Bengali** fallback rules via fontconfig.
 - **Preconfigured lightweight & media apps**: Kate (Breeze Dark), Thunar, Zathura, imv, Xarchiver, btop, pavucontrol, plus `mpv` (Intel UHD 620 `gpu-next` + `hwdec=auto-safe` + PipeWire + Bangla/EN prefs), `yt-dlp` (Node.js JS runtime), `ffmpeg`, and Wayland/VA-API flags for Chrome/Chromium/Electron and Qt.
 
 ### 3. Memory, Power & Low-Latency Tuning
@@ -138,7 +138,7 @@ Existing files are automatically backed up to `~/.local/state/elitebook-sway-bac
 │           ├── waybar_helper.rs      # Multicall D-Bus/sysfs status helper (zbus)
 │           └── sway_sync.rs          # Zero-polling Sway IPC tiled-window resize sync
 ├── dotfiles/
-│   ├── .config/                     # Sway, Waybar, Foot, Fuzzel, Mako, btop, GTK3/4,
+│   ├── .config/                     # Sway, Waybar, SwayNC, Foot, Fuzzel, btop, GTK3/4,
 │   │                                # Fontconfig (EN+BN), PipeWire/WirePlumber, portals, flags
 │   └── .local/
 │       ├── bin/                     # Wrapper scripts (obsidian-launcher/panel/clipboard-watch)

@@ -1,0 +1,317 @@
+/* Obsidian Emerald Studio — SwayNotificationCenter Theme */
+@define-color cc-bg #141b24;
+@define-color noti-bg #141b24;
+@define-color noti-bg-opaque #141b24;
+@define-color noti-bg-darker #0f151d;
+@define-color noti-bg-hover #1b2430;
+@define-color noti-bg-hover-opaque #1b2430;
+@define-color noti-bg-focus rgba(27, 36, 48, 0.96);
+@define-color noti-border rgba(255, 255, 255, 0.085);
+@define-color noti-call-border rgba(115, 218, 202, 0.34);
+@define-color noti-close-bg rgba(255, 255, 255, 0.06);
+@define-color noti-close-hover rgba(247, 118, 142, 0.20);
+@define-color text-color #edf2f7;
+@define-color text-muted #96a2b5;
+@define-color accent-mint #73daca;
+@define-color accent-mint-soft rgba(115, 218, 202, 0.14);
+@define-color accent-red #f7768e;
+
+* {
+  font-family: "Cantarell", "JetBrainsMono Nerd Font", "Noto Sans Bengali", sans-serif;
+}
+
+.blank-window,
+.floating-notifications {
+  background: transparent;
+}
+
+.notification-row {
+  outline: none;
+  background: transparent;
+}
+
+.notification-row:focus,
+.notification-row:hover {
+  background: transparent;
+}
+
+.notification-row .notification-background {
+  padding: 5px 12px;
+}
+
+.notification-row .notification-background .notification {
+  background: @noti-bg;
+  border: 1px solid @noti-border;
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58);
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.notification-row .notification-background .notification.critical {
+  border: 1px solid @noti-call-border;
+  background: #151f28;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+}
+
+.notification-row .notification-background .close-button {
+  background: @noti-close-bg;
+  color: @text-muted;
+  text-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  padding: 0;
+  margin-top: 8px;
+  margin-right: 8px;
+  min-width: 24px;
+  min-height: 24px;
+  box-shadow: none;
+}
+
+.notification-row .notification-background .close-button:hover {
+  background: @noti-close-hover;
+  border-color: rgba(247, 118, 142, 0.30);
+  color: @accent-red;
+}
+
+.notification-row .notification-background .notification .notification-default-action {
+  padding: 10px 12px;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: 16px;
+  box-shadow: none;
+  color: @text-color;
+  transition: background 140ms ease;
+}
+
+.notification-row .notification-background .notification .notification-default-action:not(:only-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.notification-row .notification-background .notification .notification-default-action:hover {
+  -gtk-icon-effect: none;
+  background: @noti-bg-hover;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content {
+  background: transparent;
+  padding: 0;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .image {
+  -gtk-icon-effect: none;
+  border-radius: 12px;
+  margin: 2px 10px 2px 2px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .app-icon {
+  -gtk-icon-effect: none;
+  margin: 4px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: @text-color;
+  text-shadow: none;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  font-size: 11px;
+  font-weight: 600;
+  color: @text-muted;
+  text-shadow: none;
+  margin-right: 28px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #c8d2e0;
+  text-shadow: none;
+  margin-top: 2px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content progressbar {
+  margin-top: 6px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .body-image {
+  margin-top: 6px;
+  border-radius: 10px;
+}
+
+/* Inline quick reply (Telegram / Discord / etc.) */
+.notification-row .notification-background .notification .notification-default-action .notification-content .inline-reply {
+  margin-top: 8px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .inline-reply .inline-reply-entry {
+  background: @noti-bg-darker;
+  color: @text-color;
+  caret-color: @accent-mint;
+  border: 1px solid @noti-border;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .inline-reply .inline-reply-button {
+  margin-left: 6px;
+  background: @accent-mint-soft;
+  border: 1px solid rgba(115, 218, 202, 0.24);
+  border-radius: 10px;
+  color: #8be9d8;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 5px 12px;
+}
+
+.notification-row .notification-background .notification .notification-default-action .notification-content .inline-reply .inline-reply-button:hover {
+  background: rgba(115, 218, 202, 0.24);
+}
+
+/* Action buttons row (Accept / Decline / Reply / Copy OTP) */
+.notification-row .notification-background .notification .notification-action {
+  padding: 8px 10px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.025);
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.075);
+  border-right: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 0;
+  box-shadow: none;
+  color: @text-color;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.notification-row .notification-background .notification .notification-action:hover {
+  -gtk-icon-effect: none;
+  background: @accent-mint-soft;
+  color: #8be9d8;
+}
+
+.notification-row .notification-background .notification .notification-action:first-child {
+  border-bottom-left-radius: 16px;
+}
+
+.notification-row .notification-background .notification .notification-action:last-child {
+  border-bottom-right-radius: 16px;
+  border-right: none;
+}
+
+/* For multi-button calls: first button (Accept / Answer) gets subtle emerald tint, last (Decline / Reject) gets subtle red hover */
+.notification-row .notification-background .notification.critical .notification-action:first-child {
+  color: #8be9d8;
+  background: rgba(115, 218, 202, 0.10);
+}
+
+.notification-row .notification-background .notification.critical .notification-action:first-child:hover {
+  background: rgba(115, 218, 202, 0.22);
+}
+
+.notification-row .notification-background .notification.critical .notification-action:last-child:not(:first-child) {
+  color: #ff9eb0;
+  background: rgba(247, 118, 142, 0.08);
+}
+
+.notification-row .notification-background .notification.critical .notification-action:last-child:not(:first-child):hover {
+  background: rgba(247, 118, 142, 0.22);
+  color: @accent-red;
+}
+
+/* Control Center Drawer */
+.control-center {
+  background: @cc-bg;
+  border: 1px solid @noti-border;
+  border-radius: 20px;
+  padding: 10px 6px;
+  color: @text-color;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.80);
+}
+
+.control-center .control-center-list {
+  background: transparent;
+}
+
+.control-center .control-center-list-placeholder {
+  color: @text-muted;
+  font-size: 12.5px;
+  opacity: 0.75;
+}
+
+.control-center .control-center-list .notification {
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.widget-title {
+  color: #eef0f6;
+  margin: 6px 12px 4px 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.widget-title > button {
+  font-size: 12px;
+  font-weight: 600;
+  color: #dcdfe8;
+  text-shadow: none;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  padding: 5px 12px;
+  box-shadow: none;
+}
+
+.widget-title > button:hover {
+  background: rgba(247, 118, 142, 0.16);
+  border-color: rgba(247, 118, 142, 0.28);
+  color: @accent-red;
+}
+
+.widget-dnd {
+  color: @text-color;
+  margin: 4px 12px 8px 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.widget-dnd > switch {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+
+.widget-dnd > switch:checked {
+  background: rgba(115, 218, 202, 0.35);
+  border-color: rgba(115, 218, 202, 0.65);
+}
+
+.widget-dnd > switch slider {
+  background: #cbd5e1;
+  border-radius: 99px;
+}
+
+.widget-dnd > switch:checked slider {
+  background: @accent-mint;
+}
+
+.notification-group .notification-group-headers,
+.notification-group .notification-group-buttons {
+  margin: 4px 14px;
+  color: @text-muted;
+}
+
+.notification-group.collapsed .notification-row .notification {
+  background-color: #171f29;
+}

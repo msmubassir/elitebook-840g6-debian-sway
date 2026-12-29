@@ -317,34 +317,22 @@ fn run_bluetooth() {
     }
 }
 
-/* ==================== NOTIFICATIONS (Zero-Subprocess Mako D-Bus) ==================== */
+/* ==================== NOTIFICATIONS (Zero-Subprocess SwayNC D-Bus) ==================== */
 
-fn mako_call_list_len(conn: &Connection, method: &str) -> Vec<HashMap<String, OwnedValue>> {
+fn swaync_subscribe_data(conn: &Connection) -> (bool, bool, u32, bool) {
     let proxy = match zbus::blocking::Proxy::new(
         conn,
-        "org.freedesktop.Notifications",
-        "/fr/emersion/Mako",
-        "fr.emersion.Mako",
+        "org.erikreider.swaync.cc",
+        "/org/erikreider/swaync/cc",
+        "org.erikreider.swaync.cc",
     ) {
         Ok(p) => p,
-        Err(_) => return Vec::new(),
+        Err(_) => return (false, false, 0, false),
     };
-    proxy
-        .call::<_, _, Vec<HashMap<String, OwnedValue>>>(method, &())
-        .unwrap_or_default()
-}
-
-fn mako_modes(conn: &Connection) -> Vec<String> {
-    let proxy = match zbus::blocking::Proxy::new(
-        conn,
-        "org.freedesktop.Notifications",
-        "/fr/emersion/Mako",
-        "fr.emersion.Mako",
-    ) {
-        Ok(p) => p,
-        Err(_) => return Vec::new(),
-    };
-    proxy.call::<_, _, Vec<String>>("ListModes", &()).unwrap_or_default()
+    match proxy.call::<_, _, (bool, bool, u32, bool)>("GetSubscribeData", &()) {
+        Ok((dnd, cc_open, count, inhibited)) => (dnd, cc_open, count, inhibited),
+        Err(_) => (false, false, 0, false),
+    }
 }
 
 fn build_notifications(conn: Option<&Connection>) -> WaybarPayload {
@@ -356,15 +344,11 @@ fn build_notifications(conn: Option<&Connection>) -> WaybarPayload {
         };
     };
 
-    let modes = mako_modes(conn);
-    let dnd = modes.iter().any(|m| m == "do-not-disturb");
-    let active = mako_call_list_len(conn, "ListNotifications").len();
-    let history = mako_call_list_len(conn, "ListHistory").len();
-    let total = active + history;
+    let (dnd, _cc_open, count, inhibited) = swaync_subscribe_data(conn);
 
     if dnd {
-        let text = if active > 0 {
-            format!("󰂛  {active}")
+        let text = if count > 0 {
+            format!("󰂛  {count}")
         } else {
             "󰂛".into()
         };
@@ -372,24 +356,22 @@ fn build_notifications(conn: Option<&Connection>) -> WaybarPayload {
             text,
             class: "dnd".into(),
             tooltip: format!(
-                "Do Not Disturb ON\nActive: {active} | History: {history}\nLeft-click: Notification Center\nRight-click: Turn off DND"
+                "Do Not Disturb ON\nNotifications: {count}\nLeft-click: Notification Center\nRight-click: Turn off DND"
             ),
         }
-    } else if active > 0 {
+    } else if count > 0 {
         WaybarPayload {
-            text: format!("󰂞  {active}"),
+            text: format!("󰂞  {count}"),
             class: "active".into(),
             tooltip: format!(
-                "{active} active notification(s)\nHistory: {history}\nLeft-click: Notification Center\nRight-click: Enable DND"
+                "{count} notification(s)\nLeft-click: Notification Center\nRight-click: Enable DND"
             ),
         }
-    } else if total > 0 {
+    } else if inhibited {
         WaybarPayload {
-            text: "󰂚".into(),
-            class: "has-history".into(),
-            tooltip: format!(
-                "Notifications ({history} in history)\nLeft-click: Notification Center\nRight-click: Enable DND"
-            ),
+            text: "󰂛".into(),
+            class: "dnd".into(),
+            tooltip: "Notifications inhibited\nLeft-click: Notification Center\nRight-click: Enable DND".into(),
         }
     } else {
         WaybarPayload {
@@ -405,39 +387,27 @@ fn run_notifications() {
     let mut last = String::new();
     emit_if_changed(&build_notifications(conn.as_ref()), &mut last);
 
-    if let Ok(mon_conn) = Connection::session() {
-        let rules = [
-            "type='method_call',interface='org.freedesktop.Notifications',member='Notify'",
-            "type='signal',interface='org.freedesktop.Notifications'",
-            "type='signal',path='/fr/emersion/Mako'",
-            "type='method_call',path='/fr/emersion/Mako',member='DismissNotifications'",
-            "type='method_call',path='/fr/emersion/Mako',member='SetModes'",
-        ];
-        let mon_res: zbus::Result<()> = mon_conn
-            .call_method(
-                Some("org.freedesktop.DBus"),
-                "/org/freedesktop/DBus",
-                Some("org.freedesktop.DBus.Monitoring"),
-                "BecomeMonitor",
-                &(&rules[..], 0u32),
-            )
-            .map(|_| ());
-
-        if mon_res.is_ok() {
-            let iter = zbus::blocking::MessageIterator::from(&mon_conn);
-            let mut last_emit = Instant::now() - Duration::from_secs(1);
-            for msg in iter {
-                if msg.is_err() {
-                    break;
+    if let Some(ref c) = conn {
+        if let Ok(b) = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .path("/org/erikreider/swaync/cc")
+            .and_then(|b| b.interface("org.erikreider.swaync.cc"))
+        {
+            let rule = b.build();
+            if let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, c, None) {
+                let mut last_emit = Instant::now() - Duration::from_secs(1);
+                for msg in iter {
+                    if msg.is_err() {
+                        break;
+                    }
+                    if last_emit.elapsed() < Duration::from_millis(60) {
+                        continue;
+                    }
+                    last_emit = Instant::now();
+                    emit_if_changed(&build_notifications(conn.as_ref()), &mut last);
                 }
-                if last_emit.elapsed() < Duration::from_millis(80) {
-                    continue;
-                }
-                thread::sleep(Duration::from_millis(50));
-                last_emit = Instant::now();
-                emit_if_changed(&build_notifications(conn.as_ref()), &mut last);
+                return;
             }
-            return;
         }
     }
 
