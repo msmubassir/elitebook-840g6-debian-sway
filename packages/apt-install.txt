@@ -6,6 +6,7 @@ ca-certificates
 build-essential
 python3
 desktop-file-utils
+nodejs
 
 # Wayland / Sway desktop stack
 sway
@@ -69,8 +70,23 @@ imv
 zathura
 zathura-pdf-poppler
 xarchiver
-galculator
 btop
+
+# Media & video stack (mpv + yt-dlp + ffmpeg)
+mpv
+mpv-mpris
+yt-dlp
+ffmpeg
+libavcodec-extra
+mediainfo
+mkvtoolnix
+subliminal
+ffmpegthumbnailer
+vulkan-tools
+socat
+libbdplus0
+libaacs-bin
+libbluray-bin
 
 # Memory, thermal, NVMe & Intel hardware tuning
 zram-tools

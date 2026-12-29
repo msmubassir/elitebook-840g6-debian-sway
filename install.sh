@@ -164,6 +164,12 @@ build_obsidian_ctl() {
   run install -Dm755 "$REPO_DIR/src/obsidian-ui-ctl/obsidian-ui-ctl" "$TARGET_HOME/.local/bin/obsidian-ui-ctl"
 }
 
+build_sway_sync() {
+  log "Building sway-sync from source..."
+  run make -C "$REPO_DIR/src/sway-sync" clean all
+  run install -Dm755 "$REPO_DIR/src/sway-sync/sway-sync" "$TARGET_HOME/.local/bin/sway-sync"
+}
+
 install_dotfiles() {
   log "Installing user dotfiles, scripts, and themes for $TARGET_USER..."
   run mkdir -p "$TARGET_HOME/.config" "$TARGET_HOME/.local/bin" "$TARGET_HOME/.local/share/applications" "$TARGET_HOME/.local/state"
@@ -347,6 +353,7 @@ main() {
   [[ $SKIP_FONTS -eq 0 ]] && install_nerd_font
 
   build_obsidian_ctl
+  build_sway_sync
   install_dotfiles
   install_system_common
 

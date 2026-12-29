@@ -1,0 +1,2 @@
+# Use system Node.js for YouTube EJS/n-challenge resolution
+--js-runtimes node

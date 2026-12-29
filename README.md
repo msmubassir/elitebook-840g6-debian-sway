@@ -15,7 +15,7 @@ No personal apps, no AI tools, no browser profiles, no credentials — just the 
 - **Quiet Sway launch**: `/usr/local/bin/sway-quiet` redirects stdout/stderr to `~/.local/state/sway.log`.
 
 ### 2. Obsidian Sway Desktop & Custom Control Center
-- **Sway**: stealth neutral dark palette (`#0b0c10` / `#111217`), 1px hairline borders, smart gaps/borders, touchpad tap + natural scroll + DWT, `Alt+Shift` keyboard layout toggle, `swayidle` + `swaylock`, floating utility & Picture-in-Picture rules.
+- **Sway**: stealth neutral dark palette (`#0b0c10` / `#111217`), 1px hairline borders, touchpad tap + natural scroll + DWT, `Alt+Shift` keyboard layout toggle, `swayidle` + `swaylock`, floating utility & Picture-in-Picture rules, plus `sway-sync` (zero-polling C IPC helper to wake unfocused tiled windows on resize).
 - **Waybar**: floating pill bar with event-driven custom modules (`waybar-battery`, `waybar-bluetooth`, `waybar-mic`, `waybar-notifications`) — zero wasteful polling loops.
 - **Obsidian UI Daemon** (`~/.local/bin/obsidian-ui-daemon` + compiled C socket client `obsidian-ui-ctl`): instant GTK4 / libadwaita / `gtk4-layer-shell` popups for:
   - App Launcher (with usage ranking & category tabs)
@@ -26,7 +26,7 @@ No personal apps, no AI tools, no browser profiles, no credentials — just the 
   - Notification Center & DND (`makoctl` / Mako D-Bus, instant clear-all)
   - Clipboard History overlay (`obsidian-clipboard-watch` / `obsidian-clipboard-save`, searchable text & image previews, pin/unpin, auto-paste via `wtype`)
 - **Foot, Fuzzel & Mako**: matched obsidian dark styling + crisp **JetBrainsMono Nerd Font** & **Noto Sans/Serif Bengali** fallback rules via fontconfig.
-- **Preconfigured lightweight apps**: Kate (Breeze Dark), Thunar, Zathura, imv, Xarchiver, Galculator, btop, pavucontrol, plus Wayland/VA-API flags for Chrome/Chromium/Electron and Qt.
+- **Preconfigured lightweight & media apps**: Kate (Breeze Dark), Thunar, Zathura, imv, Xarchiver, btop, pavucontrol, plus `mpv` (Intel UHD 620 `gpu-next` + `hwdec=auto-safe` + PipeWire + Bangla/EN prefs), `yt-dlp` (Node.js JS runtime), `ffmpeg`, and Wayland/VA-API flags for Chrome/Chromium/Electron and Qt.
 
 ### 3. Memory, Power & Low-Latency Tuning
 - **zram** (`zstd`, `100%` of RAM, priority `100`) + tuned `sysctl` (`vm.swappiness=180`, `page-cluster=0`, `watermark_boost_factor=0`, `nmi_watchdog=0`, `dirty_writeback_centisecs=1500`).
@@ -36,7 +36,7 @@ No personal apps, no AI tools, no browser profiles, no credentials — just the 
 
 ### 4. HP EliteBook 840 G6 Hardware Fixes (`system/hp-elitebook-840-g6/`)
 - **Speaker & Mic Mute LEDs** (`99-hp-mute-led.conf` + `91-hp-mute-led.rules`): enables Realtek ALC215 / `sof-hda-dsp` GPIO mute LED quirk (`hda_model=103c:854a`).
-- **Intel UHD 620** (`99-intel-whiskeylake.conf`): `i915 enable_guc=2 enable_fbc=1` + early KMS (`i915` in initramfs).
+- **Intel UHD 620** (`99-intel-whiskeylake.conf`): `i915 enable_guc=2 enable_fbc=0` (keeps GuC/HuC, disables forced FBC to avoid Wayland flicker) + early KMS (`i915` in initramfs).
 - **Intel HWP Dynamic Boost** (`99-intel-hwp.conf`): snappier frequency ramp-up on Whiskey Lake.
 - **Intel Wi-Fi 6 AX200** (`99-iwlwifi.conf`): `iwlwifi power_save=0`, `iwlmvm power_scheme=1`.
 - **NVMe latency** (`60-nvme-scheduler.rules`): sets scheduler to `none`.
@@ -130,9 +130,12 @@ Existing files are automatically backed up to `~/.local/state/elitebook-sway-bac
 │   ├── apt-install.txt              # Packages installed on top of base Debian 13
 │   └── apt-purge.txt                # Optional GNOME/bloat purge list (--purge-gnome)
 ├── src/
-│   └── obsidian-ui-ctl/             # Clean C source + Makefile for the socket client
+│   ├── obsidian-ui-ctl/             # C socket client for obsidian-ui-daemon
+│   │   ├── Makefile
+│   │   └── obsidian-ui-ctl.c
+│   └── sway-sync/                   # Zero-polling C Sway IPC helper for tiled resize commits
 │       ├── Makefile
-│       └── obsidian-ui-ctl.c
+│       └── sway-sync.c
 ├── dotfiles/
 │   ├── .config/                     # Sway, Waybar, Foot, Fuzzel, Mako, GTK, KDE/Kate,
 │   │                                # Fontconfig (EN+BN), PipeWire/WirePlumber, portals, flags
