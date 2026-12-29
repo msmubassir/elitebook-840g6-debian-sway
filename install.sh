@@ -197,9 +197,11 @@ install_dotfiles() {
     run cp -a "$src" "$dst"
   done < <(find "$REPO_DIR/dotfiles/.local" -type f -print0)
 
-  # Render __HOME__ placeholder in waybar config
+  # Render __HOME__ placeholder in waybar & swaync configs
   if [[ $DRY_RUN -eq 0 ]]; then
-    sed -i "s|__HOME__|${TARGET_HOME}|g" "$TARGET_HOME/.config/waybar/config.jsonc"
+    sed -i "s|__HOME__|${TARGET_HOME}|g" \
+      "$TARGET_HOME/.config/waybar/config.jsonc" \
+      "$TARGET_HOME/.config/swaync/config.json"
     chmod +x \
       "$TARGET_HOME/.local/bin/obsidian-clipboard-watch" \
       "$TARGET_HOME/.local/bin/obsidian-launcher" \
