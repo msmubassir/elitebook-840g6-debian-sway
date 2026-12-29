@@ -24,8 +24,8 @@ name = "sway-sync"
 path = "src/bin/sway_sync.rs"
 
 [[bin]]
-name = "obsidian-call-guard"
-path = "src/bin/obsidian_call_guard.rs"
+name = "obsidian-focus-app"
+path = "src/bin/obsidian_focus_app.rs"
 
 [dependencies]
 gtk4 = { version = "0.9", features = ["v4_14"] }

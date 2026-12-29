@@ -167,9 +167,8 @@ exec /usr/libexec/polkit-mate-authentication-agent-1
 
 include /etc/sway/config.d/*
 
-# Ensure bar, notifications (swaync), call guard, and clipboard watcher start cleanly
+# Ensure bar, notifications (swaync), and clipboard watcher start cleanly
 exec_always sh -c 'pgrep -x swaync >/dev/null || swaync &'
-exec_always sh -c 'pgrep -x obsidian-call-guard >/dev/null || $HOME/.local/bin/obsidian-call-guard &'
 exec_always sh -c 'pgrep -x waybar >/dev/null || waybar &'
 exec_always sh -c 'pgrep -f "[o]bsidian-clipboard-save" >/dev/null || $HOME/.local/bin/obsidian-clipboard-watch &'
 exec_always sh -c 'pgrep -x sway-sync >/dev/null || $HOME/.local/bin/sway-sync &'

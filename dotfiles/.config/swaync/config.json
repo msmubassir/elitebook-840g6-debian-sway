@@ -46,6 +46,13 @@
       "body": "(?i).*(incoming.*call|voice call|video call|audio call|group.*call|calling you|is calling|call from|started a call|ringing).*"
     }
   },
+  "scripts": {
+    "focus-call-app": {
+      "exec": "__HOME__/.local/bin/obsidian-focus-app",
+      "urgency": "Critical",
+      "run-on": "action"
+    }
+  },
   "widgets": [
     "title",
     "dnd",

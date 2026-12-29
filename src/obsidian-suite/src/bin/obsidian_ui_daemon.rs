@@ -15,7 +15,6 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use ui::call::CallBannerWindow;
 use ui::clipboard::ClipboardWindow;
 use ui::css::CSS;
 use ui::launcher::LauncherWindow;
@@ -33,7 +32,6 @@ struct DaemonState {
     panel: RefCell<Option<Rc<ObsidianPanelWindow>>>,
     launcher: RefCell<Option<Rc<LauncherWindow>>>,
     clipboard: RefCell<Option<Rc<ClipboardWindow>>>,
-    call_banner: RefCell<Option<Rc<CallBannerWindow>>>,
     last_cmd: RefCell<(String, Instant)>,
     reclaim_id: RefCell<Option<glib::SourceId>>,
     socket_bound: Cell<bool>,
@@ -69,17 +67,10 @@ impl DaemonState {
                     c.win.destroy();
                 }
             }
-            let call_vis = me.call_banner.borrow().as_ref().map(|cb| cb.win.is_visible()).unwrap_or(false);
-            if !call_vis {
-                if let Some(cb) = me.call_banner.borrow_mut().take() {
-                    cb.win.destroy();
-                }
-            }
             trim_memory();
             if me.panel.borrow().is_none()
                 && me.launcher.borrow().is_none()
                 && me.clipboard.borrow().is_none()
-                && me.call_banner.borrow().is_none()
             {
                 if me.socket_bound.get() {
                     let _ = fs::remove_file(runtime_dir().join("obsidian-ui.sock"));
@@ -216,28 +207,9 @@ impl DaemonState {
                     p.show_tab(cmd);
                 }
             }
-            "call" => {
-                let cb = {
-                    let mut slot = self.call_banner.borrow_mut();
-                    if slot.is_none() {
-                        let cw = CallBannerWindow::new(&self.app);
-                        let me = self.clone();
-                        cw.win.connect_destroy(move |_| {
-                            *me.call_banner.borrow_mut() = None;
-                            trim_memory();
-                        });
-                        *slot = Some(cw);
-                    }
-                    slot.as_ref().unwrap().clone()
-                };
-                cb.show_from_runtime_file();
-            }
-            "call-hide" => {
-                if let Some(ref cb) = *self.call_banner.borrow() {
-                    cb.hide_call();
-                    self.schedule_reclaim();
-                }
-            }
+            "call-hide" | "call" => {
+        // Call Banner retired in favor of direct click-to-open SwayNC call cards
+    }
             _ => {}
         }
     }
@@ -291,7 +263,6 @@ fn main() {
             panel: RefCell::new(None),
             launcher: RefCell::new(None),
             clipboard: RefCell::new(None),
-            call_banner: RefCell::new(None),
             last_cmd: RefCell::new((String::new(), Instant::now() - Duration::from_secs(5))),
             reclaim_id: RefCell::new(None),
             socket_bound: Cell::new(true),

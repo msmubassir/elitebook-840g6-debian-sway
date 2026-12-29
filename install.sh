@@ -159,7 +159,7 @@ install_nerd_font() {
 }
 
 build_obsidian_suite() {
-  log "Building Rust obsidian-suite (obsidian-ui-daemon, obsidian-ui-ctl, obsidian-clipboard-save, obsidian-call-guard, waybar-helper, sway-sync)..."
+  log "Building Rust obsidian-suite (obsidian-ui-daemon, obsidian-ui-ctl, obsidian-clipboard-save, obsidian-focus-app, waybar-helper, sway-sync)..."
   local manifest="$REPO_DIR/src/obsidian-suite/Cargo.toml"
   run cargo build --release --locked --manifest-path "$manifest"
   local rel_dir="$REPO_DIR/src/obsidian-suite/target/release"
@@ -167,7 +167,7 @@ build_obsidian_suite() {
   run install -Dm755 "$rel_dir/obsidian-ui-daemon" "$TARGET_HOME/.local/bin/obsidian-ui-daemon"
   run install -Dm755 "$rel_dir/obsidian-ui-ctl" "$TARGET_HOME/.local/bin/obsidian-ui-ctl"
   run install -Dm755 "$rel_dir/obsidian-clipboard-save" "$TARGET_HOME/.local/bin/obsidian-clipboard-save"
-  run install -Dm755 "$rel_dir/obsidian-call-guard" "$TARGET_HOME/.local/bin/obsidian-call-guard"
+  run install -Dm755 "$rel_dir/obsidian-focus-app" "$TARGET_HOME/.local/bin/obsidian-focus-app"
   run install -Dm755 "$rel_dir/sway-sync" "$TARGET_HOME/.local/bin/sway-sync"
   run install -Dm755 "$rel_dir/waybar-helper" "$TARGET_HOME/.local/bin/waybar-battery"
   run ln -sf "$TARGET_HOME/.local/bin/waybar-battery" "$TARGET_HOME/.local/bin/waybar-mic"
