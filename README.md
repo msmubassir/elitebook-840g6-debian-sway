@@ -14,18 +14,18 @@ No personal apps, no AI tools, no browser profiles, no credentials — just the 
 - **greetd + nwg-hello**: minimal dark Wayland login screen styled to match the boot splash & desktop, with automatic `gnome-keyring` unlock via PAM.
 - **Quiet Sway launch**: `/usr/local/bin/sway-quiet` redirects stdout/stderr to `~/.local/state/sway.log`.
 
-### 2. Obsidian Sway Desktop & Custom Control Center
-- **Sway**: stealth neutral dark palette (`#0b0c10` / `#111217`), 1px hairline borders, touchpad tap + natural scroll + DWT, `Alt+Shift` keyboard layout toggle, `swayidle` + `swaylock`, floating utility & Picture-in-Picture rules, plus `sway-sync` (zero-polling C IPC helper to wake unfocused tiled windows on resize).
-- **Waybar**: floating pill bar with event-driven custom modules (`waybar-battery`, `waybar-bluetooth`, `waybar-mic`, `waybar-notifications`) — zero wasteful polling loops.
-- **Obsidian UI Daemon** (`~/.local/bin/obsidian-ui-daemon` + compiled C socket client `obsidian-ui-ctl`): instant GTK4 / libadwaita / `gtk4-layer-shell` popups for:
-  - App Launcher (with usage ranking & category tabs)
+### 2. Obsidian Emerald Sway Desktop & Rust Control Center
+- **Sway**: elevated Obsidian + Mint/Emerald (`#73daca`) palette with soft borders, `10px` inner / `4px` outer gaps, sculpted 3D matte emerald wallpaper (`obsidian-emerald.png` & lock variant), touchpad tap + natural scroll + DWT, `mouse_warping none` (no cursor jump on workspace clicks), `Alt+Shift` keyboard layout toggle, `swayidle` + `swaylock`, floating utility & Picture-in-Picture rules, plus Rust `sway-sync` (zero-polling IPC helper with `flock` guard to wake unfocused tiled windows on resize/workspace switch/fullscreen exit).
+- **Waybar**: compact `28px` Swiss-Studio capsule bar with `[Launcher + Workspaces]`, `[Window Pill]`, `[Clock + MPRIS]`, and 3 consolidated right capsules (`CPU/RAM drawer`, `Wi-Fi/BT/Vol/Mic/Brightness/Battery`, `Clipboard/Notif/Tray/Power`), backed by `waybar-helper` — a single Rust multicall binary (`waybar-battery`, `waybar-bluetooth`, `waybar-mic`, `waybar-notifications`) using zero-subprocess D-Bus (`zbus` + sysfs) and `pw-mon`.
+- **Obsidian UI Suite (Rust — `src/obsidian-suite/`)**: native GTK4 / libadwaita / `gtk4-layer-shell` daemon (`obsidian-ui-daemon`) + socket client (`obsidian-ui-ctl`) with automatic 60-second idle reclaim (`0 MB` idle RAM) for:
+  - App Launcher (with usage ranking, category pills & keyboard navigation)
   - Wi-Fi manager (`nmcli`)
   - Bluetooth manager (`bluetoothctl`)
-  - Audio / Mic / Brightness panel (`wpctl` / `brightnessctl`)
+  - Audio / Mic / Brightness panel (`wpctl` / `brightnessctl` with coral-red muted states)
   - Power profiles & session menu (`powerprofilesctl` / `systemctl`)
   - Notification Center & DND (`makoctl` / Mako D-Bus, instant clear-all)
-  - Clipboard History overlay (`obsidian-clipboard-watch` / `obsidian-clipboard-save`, searchable text & image previews, pin/unpin, auto-paste via `wtype`)
-- **Foot, Fuzzel & Mako**: matched obsidian dark styling + crisp **JetBrainsMono Nerd Font** & **Noto Sans/Serif Bengali** fallback rules via fontconfig.
+  - Clipboard History overlay (`obsidian-clipboard-watch` + Rust `obsidian-clipboard-save`, searchable text & SHA-256 image previews, pin/unpin, auto-paste via `wtype`)
+- **Foot, Fuzzel, Mako & btop**: matched Obsidian + Emerald dark-slate (`#121821`–`#141b24`) styling + crisp **Cantarell**, **JetBrainsMono Nerd Font** & **Noto Sans/Serif Bengali** fallback rules via fontconfig.
 - **Preconfigured lightweight & media apps**: Kate (Breeze Dark), Thunar, Zathura, imv, Xarchiver, btop, pavucontrol, plus `mpv` (Intel UHD 620 `gpu-next` + `hwdec=auto-safe` + PipeWire + Bangla/EN prefs), `yt-dlp` (Node.js JS runtime), `ffmpeg`, and Wayland/VA-API flags for Chrome/Chromium/Electron and Qt.
 
 ### 3. Memory, Power & Low-Latency Tuning
@@ -130,18 +130,21 @@ Existing files are automatically backed up to `~/.local/state/elitebook-sway-bac
 │   ├── apt-install.txt              # Packages installed on top of base Debian 13
 │   └── apt-purge.txt                # Optional GNOME/bloat purge list (--purge-gnome)
 ├── src/
-│   ├── obsidian-ui-ctl/             # C socket client for obsidian-ui-daemon
-│   │   ├── Makefile
-│   │   └── obsidian-ui-ctl.c
-│   └── sway-sync/                   # Zero-polling C Sway IPC helper for tiled resize commits
-│       ├── Makefile
-│       └── sway-sync.c
+│   └── obsidian-suite/              # Native Rust workspace (Cargo.toml + Cargo.lock)
+│       └── src/bin/
+│           ├── obsidian_ui_daemon.rs # On-demand GTK4/Adw LayerShell UI + ui/ modules
+│           ├── obsidian_ui_ctl.rs    # Unix socket client with auto-spawn
+│           ├── obsidian_clipboard_save.rs # Fast clipboard history & image saver
+│           ├── waybar_helper.rs      # Multicall D-Bus/sysfs status helper (zbus)
+│           └── sway_sync.rs          # Zero-polling Sway IPC tiled-window resize sync
 ├── dotfiles/
-│   ├── .config/                     # Sway, Waybar, Foot, Fuzzel, Mako, GTK, KDE/Kate,
+│   ├── .config/                     # Sway, Waybar, Foot, Fuzzel, Mako, btop, GTK3/4,
 │   │                                # Fontconfig (EN+BN), PipeWire/WirePlumber, portals, flags
 │   └── .local/
-│       ├── bin/                     # obsidian-ui-daemon, obsidian-*, waybar-* scripts
-│       └── share/applications/      # Hide noisy Thunar helper entries
+│       ├── bin/                     # Wrapper scripts (obsidian-launcher/panel/clipboard-watch)
+│       └── share/
+│           ├── applications/        # Hide noisy Thunar helper entries
+│           └── backgrounds/         # Sculpted obsidian-emerald wallpapers
 ├── system/
 │   ├── common/                      # GRUB, Plymouth theme, greetd/nwg-hello, PAM, zram,
 │   │                                # earlyoom, sysctl, systemd drop-ins, sway-quiet

@@ -1,0 +1,40 @@
+[package]
+name = "obsidian-suite"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "obsidian-ui-daemon"
+path = "src/bin/obsidian_ui_daemon.rs"
+
+[[bin]]
+name = "obsidian-ui-ctl"
+path = "src/bin/obsidian_ui_ctl.rs"
+
+[[bin]]
+name = "obsidian-clipboard-save"
+path = "src/bin/obsidian_clipboard_save.rs"
+
+[[bin]]
+name = "waybar-helper"
+path = "src/bin/waybar_helper.rs"
+
+[[bin]]
+name = "sway-sync"
+path = "src/bin/sway_sync.rs"
+
+[dependencies]
+gtk4 = { version = "0.9", features = ["v4_14"] }
+libadwaita = { version = "0.7", features = ["v1_5"] }
+gtk4-layer-shell = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+libc = "0.2"
+zbus = { version = "5", features = ["blocking-api"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -158,16 +158,20 @@ install_nerd_font() {
   run rm -f "$tmp_zip"
 }
 
-build_obsidian_ctl() {
-  log "Building obsidian-ui-ctl from source..."
-  run make -C "$REPO_DIR/src/obsidian-ui-ctl" clean all
-  run install -Dm755 "$REPO_DIR/src/obsidian-ui-ctl/obsidian-ui-ctl" "$TARGET_HOME/.local/bin/obsidian-ui-ctl"
-}
-
-build_sway_sync() {
-  log "Building sway-sync from source..."
-  run make -C "$REPO_DIR/src/sway-sync" clean all
-  run install -Dm755 "$REPO_DIR/src/sway-sync/sway-sync" "$TARGET_HOME/.local/bin/sway-sync"
+build_obsidian_suite() {
+  log "Building Rust obsidian-suite (obsidian-ui-daemon, obsidian-ui-ctl, obsidian-clipboard-save, waybar-helper, sway-sync)..."
+  local manifest="$REPO_DIR/src/obsidian-suite/Cargo.toml"
+  run cargo build --release --locked --manifest-path "$manifest"
+  local rel_dir="$REPO_DIR/src/obsidian-suite/target/release"
+  run mkdir -p "$TARGET_HOME/.local/bin"
+  run install -Dm755 "$rel_dir/obsidian-ui-daemon" "$TARGET_HOME/.local/bin/obsidian-ui-daemon"
+  run install -Dm755 "$rel_dir/obsidian-ui-ctl" "$TARGET_HOME/.local/bin/obsidian-ui-ctl"
+  run install -Dm755 "$rel_dir/obsidian-clipboard-save" "$TARGET_HOME/.local/bin/obsidian-clipboard-save"
+  run install -Dm755 "$rel_dir/sway-sync" "$TARGET_HOME/.local/bin/sway-sync"
+  run install -Dm755 "$rel_dir/waybar-helper" "$TARGET_HOME/.local/bin/waybar-battery"
+  run ln -sf "$TARGET_HOME/.local/bin/waybar-battery" "$TARGET_HOME/.local/bin/waybar-mic"
+  run ln -sf "$TARGET_HOME/.local/bin/waybar-battery" "$TARGET_HOME/.local/bin/waybar-bluetooth"
+  run ln -sf "$TARGET_HOME/.local/bin/waybar-battery" "$TARGET_HOME/.local/bin/waybar-notifications"
 }
 
 install_dotfiles() {
@@ -196,15 +200,9 @@ install_dotfiles() {
   if [[ $DRY_RUN -eq 0 ]]; then
     sed -i "s|__HOME__|${TARGET_HOME}|g" "$TARGET_HOME/.config/waybar/config.jsonc"
     chmod +x \
-      "$TARGET_HOME/.local/bin/obsidian-ui-daemon" \
       "$TARGET_HOME/.local/bin/obsidian-clipboard-watch" \
-      "$TARGET_HOME/.local/bin/obsidian-clipboard-save" \
       "$TARGET_HOME/.local/bin/obsidian-launcher" \
-      "$TARGET_HOME/.local/bin/obsidian-panel" \
-      "$TARGET_HOME/.local/bin/waybar-battery" \
-      "$TARGET_HOME/.local/bin/waybar-bluetooth" \
-      "$TARGET_HOME/.local/bin/waybar-mic" \
-      "$TARGET_HOME/.local/bin/waybar-notifications"
+      "$TARGET_HOME/.local/bin/obsidian-panel"
   fi
 
   # Mask redundant systemd user services (Sway manages waybar, mako, etc.)
@@ -219,11 +217,11 @@ install_dotfiles() {
   run fc-cache -f "$TARGET_HOME/.local/share/fonts" || true
   run update-desktop-database "$TARGET_HOME/.local/share/applications" || true
 
-  # Ensure dark preference & default terminal
+  # Ensure dark preference & default font
   if command -v gsettings >/dev/null 2>&1; then
     run gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
     run gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' || true
-    run gsettings set org.gnome.desktop.interface font-name 'Noto Sans 10' || true
+    run gsettings set org.gnome.desktop.interface font-name 'Cantarell 10.5' || true
   fi
 }
 
@@ -352,8 +350,7 @@ main() {
   [[ $WITH_CHROME -eq 1 ]] && install_chrome
   [[ $SKIP_FONTS -eq 0 ]] && install_nerd_font
 
-  build_obsidian_ctl
-  build_sway_sync
+  build_obsidian_suite
   install_dotfiles
   install_system_common
 

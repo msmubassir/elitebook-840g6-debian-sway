@@ -1,39 +1,80 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 36,
-  "spacing": 4,
-  "margin-top": 6,
-  "margin-left": 10,
-  "margin-right": 10,
-  "modules-left": ["custom/launcher", "sway/workspaces", "sway/mode", "sway/window"],
-  "modules-center": ["clock"],
+  "height": 28,
+  "spacing": 8,
+  "margin-top": 5,
+  "margin-left": 12,
+  "margin-right": 12,
+  "modules-left": ["group/nav", "sway/mode", "sway/window"],
+  "modules-center": ["clock", "mpris"],
   "modules-right": [
-    "memory",
-    "cpu",
-    "pulseaudio",
-    "custom/mic",
-    "backlight",
-    "network",
-    "custom/bluetooth",
-    "custom/battery",
-    "custom/clipboard",
-    "custom/notifications",
-    "tray",
-    "custom/power"
+    "group/vitals",
+    "group/system-cluster",
+    "group/status-end"
   ],
 
+  "group/nav": {
+    "orientation": "horizontal",
+    "modules": ["custom/launcher", "sway/workspaces"]
+  },
+
+  "group/vitals": {
+    "orientation": "horizontal",
+    "drawer": {
+      "transition-duration": 220,
+      "children-class": "drawer-child",
+      "transition-left-to-right": false
+    },
+    "modules": ["cpu", "memory"]
+  },
+
+  "group/system-cluster": {
+    "orientation": "horizontal",
+    "modules": [
+      "network",
+      "custom/bluetooth",
+      "pulseaudio",
+      "custom/mic",
+      "backlight",
+      "custom/battery"
+    ]
+  },
+
+  "group/status-end": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/clipboard",
+      "custom/notifications",
+      "tray",
+      "custom/power"
+    ]
+  },
+
   "custom/launcher": {
-    "format": "󰀻",
+    "format": "",
     "tooltip": true,
-    "tooltip-format": "App Launcher (Super + Space)",
+    "tooltip-format": "Obsidian Studio  (Super + Space)",
     "on-click": "__HOME__/.local/bin/obsidian-ui-ctl launcher"
   },
 
   "sway/workspaces": {
-    "disable-scroll": true,
+    "disable-scroll": false,
     "all-outputs": true,
-    "format": "{name}"
+    "format": "{icon}",
+    "format-icons": {
+      "1": "1",
+      "2": "2",
+      "3": "3",
+      "4": "4",
+      "5": "5",
+      "6": "6",
+      "7": "7",
+      "8": "8",
+      "9": "9",
+      "urgent": "",
+      "default": ""
+    }
   },
 
   "sway/mode": {
@@ -42,26 +83,31 @@
   },
 
   "sway/window": {
-    "max-length": 42,
+    "max-length": 36,
+    "separate-outputs": true,
     "rewrite": {
       "(.*) — Mozilla Firefox": "󰈹  $1",
-      "(.*) - Google Chrome": "󰊯  $1"
+      "(.*) - Google Chrome": "󰊯  $1",
+      "(.*) - Visual Studio Code": "󰨞  $1",
+      "^Hermes$": "✦  Hermes",
+      "^foot$": "󰆍  Terminal",
+      "^Thunar$": "󰉋  Files"
     }
   },
 
   "clock": {
-    "format": "󰥔  {:%a %d %b  %I:%M %p}",
+    "format": "{:%I:%M %p  ·  %a %d %b}",
     "tooltip-format": "<tt><small>{calendar}</small></tt>",
     "calendar": {
       "mode": "month",
       "weeks-pos": "right",
       "on-scroll": 1,
       "format": {
-        "months": "<span color='#eceef4'><b>{}</b></span>",
-        "days": "<span color='#cfd3df'>{}</span>",
-        "weeks": "<span color='#7c8194'>W{}</span>",
-        "weekdays": "<span color='#9aa0b2'><b>{}</b></span>",
-        "today": "<span color='#a6c496'><b><u>{}</u></b></span>"
+        "months": "<span color='#e6edf3'><b>{}</b></span>",
+        "days": "<span color='#98a3b6'>{}</span>",
+        "weeks": "<span color='#565f70'>W{}</span>",
+        "weekdays": "<span color='#73daca'><b>{}</b></span>",
+        "today": "<span color='#0a0e14' background='#73daca'><b> {} </b></span>"
       }
     },
     "actions": {
@@ -70,36 +116,56 @@
     }
   },
 
+  "mpris": {
+    "format": "{player_icon}  {title}",
+    "format-paused": "{status_icon}  {title}",
+    "max-length": 24,
+    "player-icons": {
+      "default": "󰎈",
+      "chromium": "󰊯",
+      "firefox": "󰈹",
+      "mpv": "󰐹"
+    },
+    "status-icons": {
+      "paused": "󰏤"
+    },
+    "tooltip-format": "{player}: {artist} — {title}\nClick: Play/Pause · Scroll: Next/Prev",
+    "on-scroll-up": "playerctl next",
+    "on-scroll-down": "playerctl previous"
+  },
+
+  "cpu": {
+    "interval": 5,
+    "states": {
+      "warning": 75,
+      "critical": 90
+    },
+    "format": "  {usage}%",
+    "tooltip-format": "CPU: {usage}% · Load {load}\nClick: System Monitor (btop)",
+    "on-click": "foot -T 'System Monitor' -e btop"
+  },
+
   "memory": {
-    "interval": 3,
+    "interval": 5,
     "states": {
       "warning": 75,
       "critical": 90
     },
     "format": "󰍛  {used:0.1f}G",
-    "tooltip-format": "RAM: {used:0.2f} / {total:0.2f} GiB ({percentage}%)\nSwap: {swapUsed:0.2f} / {swapTotal:0.2f} GiB"
-  },
-
-  "cpu": {
-    "interval": 3,
-    "states": {
-      "warning": 75,
-      "critical": 90
-    },
-    "format": "󰻠  {usage}%",
-    "tooltip-format": "CPU Usage: {usage}%\nLoad: {load}"
+    "tooltip-format": "RAM: {used:0.2f} / {total:0.2f} GiB ({percentage}%)\nSwap: {swapUsed:0.2f} / {swapTotal:0.2f} GiB\nClick: System Monitor (btop)",
+    "on-click": "foot -T 'System Monitor' -e btop"
   },
 
   "pulseaudio": {
     "format": "{icon}  {volume}%",
     "format-bluetooth": "󰂰  {volume}%",
-    "format-muted": "󰖁  Muted",
+    "format-muted": "󰖁",
     "format-icons": {
       "headphone": "󰋋",
       "headset": "󰋎",
       "default": ["󰕿", "󰖀", "󰕾"]
     },
-    "tooltip-format": "{desc}\nVolume: {volume}%\nLeft-click: Audio panel\nRight-click: Mute\nScroll: Volume",
+    "tooltip-format": "{desc}\nVolume: {volume}%\nLeft-click: Control Center · Right-click: Mute",
     "on-click": "__HOME__/.local/bin/obsidian-ui-ctl audio",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     "scroll-step": 5
@@ -117,21 +183,21 @@
   "backlight": {
     "format": "{icon}  {percent}%",
     "format-icons": ["󰃞", "󰃟", "󰃠"],
-    "tooltip-format": "Brightness: {percent}%\nLeft-click: Audio panel\nScroll: Adjust brightness",
+    "tooltip-format": "Brightness: {percent}%\nLeft-click: Control Center · Scroll: Adjust",
     "on-click": "__HOME__/.local/bin/obsidian-ui-ctl audio",
     "on-scroll-up": "brightnessctl -q set +5%",
     "on-scroll-down": "brightnessctl -q -n set 5%-"
   },
 
   "network": {
-    "max-length": 16,
+    "max-length": 14,
     "format-wifi": "{icon}  {essid}",
     "format-ethernet": "󰈀  Wired",
-    "format-disconnected": "󰖪  Offline",
+    "format-disconnected": "󰖪",
     "format-icons": ["󰤟", "󰤢", "󰤥", "󰤨"],
-    "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}/{cidr}\nClick to open Wi-Fi panel",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}/{cidr}\nClick: Wi-Fi Panel",
     "tooltip-format-ethernet": "{ifname}: {ipaddr}/{cidr}",
-    "tooltip-format-disconnected": "Disconnected\nClick to open Wi-Fi panel",
+    "tooltip-format-disconnected": "Offline — Click for Wi-Fi",
     "on-click": "__HOME__/.local/bin/obsidian-ui-ctl wifi",
     "on-click-right": "__HOME__/.local/bin/obsidian-ui-ctl wifi"
   },
@@ -164,15 +230,15 @@
   },
 
   "tray": {
-    "icon-size": 16,
-    "spacing": 6,
+    "icon-size": 14,
+    "spacing": 5,
     "show-passive-items": true
   },
 
   "custom/power": {
     "format": "⏻",
     "tooltip": true,
-    "tooltip-format": "Power Menu",
+    "tooltip-format": "Power &amp; Session (Super + Esc)",
     "on-click": "__HOME__/.local/bin/obsidian-ui-ctl power"
   }
 }

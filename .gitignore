@@ -1,6 +1,5 @@
-# Compiled binaries & Python bytecode
-src/obsidian-ui-ctl/obsidian-ui-ctl
-src/sway-sync/sway-sync
+# Compiled binaries & build artifacts
+src/obsidian-suite/target/
 __pycache__/
 *.pyc
 *.pyo

@@ -1,15 +1,20 @@
-font=JetBrains Mono 10, Noto Sans Bengali 10
-background-color=#111218f2
-text-color=#e4e6ee
-border-color=#2a2d38
+font=Cantarell 10.5, JetBrainsMono Nerd Font 10, Noto Sans Bengali 10
+background-color=#141b24f2
+text-color=#edf2f7
+border-color=#273442
 border-size=1
-border-radius=12
-padding=12
+border-radius=14
+padding=14
 margin=12
-width=340
-default-timeout=3000
+width=350
+default-timeout=3500
 max-history=30
 sort=-time
+progress-color=over #73daca28
+
+[urgency=high]
+border-color=#5e3440
+default-timeout=0
 
 [mode=do-not-disturb]
 invisible=1

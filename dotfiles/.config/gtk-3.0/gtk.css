@@ -1,0 +1,54 @@
+/* Obsidian Emerald Dark Overrides for GTK3 Apps (Thunar, Pavucontrol, etc.) */
+@define-color theme_bg_color #141b24;
+@define-color theme_fg_color #edf2f7;
+@define-color theme_base_color #111720;
+@define-color theme_text_color #edf2f7;
+@define-color theme_selected_bg_color rgba(115, 218, 202, 0.24);
+@define-color theme_selected_fg_color #8be9d8;
+@define-color accent_bg_color #73daca;
+@define-color accent_fg_color #0c1118;
+@define-color accent_color #73daca;
+@define-color borders rgba(255, 255, 255, 0.08);
+
+window,
+.background {
+  background-color: #141b24;
+  color: #edf2f7;
+}
+
+headerbar,
+.titlebar {
+  background-color: #10161e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: none;
+}
+
+.thunar .sidebar,
+placessidebar,
+.sidebar {
+  background-color: #10161e;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.thunar .standard-view,
+treeview.view,
+iconview.view {
+  background-color: #141b24;
+  color: #edf2f7;
+}
+
+treeview.view:selected,
+iconview.view:selected,
+row:selected {
+  background-color: rgba(115, 218, 202, 0.22);
+  color: #8be9d8;
+}
+
+scrollbar slider {
+  background-color: rgba(115, 218, 202, 0.25);
+  border-radius: 99px;
+}
+
+scrollbar slider:hover {
+  background-color: rgba(115, 218, 202, 0.50);
+}
