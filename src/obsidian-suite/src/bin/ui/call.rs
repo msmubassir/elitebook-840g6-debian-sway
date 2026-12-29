@@ -276,14 +276,27 @@ impl CallBannerWindow {
         {
             let me = this.clone();
             this.accept_btn.connect_clicked(move |_| {
-                if let Some(info) = me.current_call.borrow().clone() {
-                    me.hide_call();
-                    if info.id > 0 {
-                        spawn_detached("swaync-client", &["-C", "-sw"]);
-                    }
-                    focus_calling_app(&info);
-                } else {
-                    me.hide_call();
+                let info_opt = me.current_call.borrow().clone();
+                me.hide_call();
+                if let Some(info) = info_opt {
+                    std::thread::spawn(move || {
+                        if info.id > 0 {
+                            let _ = run_cmd(
+                                "busctl",
+                                &[
+                                    "--user",
+                                    "call",
+                                    "org.freedesktop.Notifications",
+                                    "/org/freedesktop/Notifications",
+                                    "org.freedesktop.Notifications",
+                                    "CloseNotification",
+                                    "u",
+                                    &info.id.to_string(),
+                                ],
+                            );
+                        }
+                        focus_calling_app(&info);
+                    });
                 }
             });
         }
@@ -291,24 +304,27 @@ impl CallBannerWindow {
         {
             let me = this.clone();
             this.decline_btn.connect_clicked(move |_| {
-                if let Some(info) = me.current_call.borrow().clone() {
+                let info_opt = me.current_call.borrow().clone();
+                me.hide_call();
+                if let Some(info) = info_opt {
                     if info.id > 0 {
-                        let _ = run_cmd(
-                            "busctl",
-                            &[
-                                "--user",
-                                "call",
-                                "org.freedesktop.Notifications",
-                                "/org/freedesktop/Notifications",
-                                "org.freedesktop.Notifications",
-                                "CloseNotification",
-                                "u",
-                                &info.id.to_string(),
-                            ],
-                        );
+                        std::thread::spawn(move || {
+                            let _ = run_cmd(
+                                "busctl",
+                                &[
+                                    "--user",
+                                    "call",
+                                    "org.freedesktop.Notifications",
+                                    "/org/freedesktop/Notifications",
+                                    "org.freedesktop.Notifications",
+                                    "CloseNotification",
+                                    "u",
+                                    &info.id.to_string(),
+                                ],
+                            );
+                        });
                     }
                 }
-                me.hide_call();
             });
         }
 

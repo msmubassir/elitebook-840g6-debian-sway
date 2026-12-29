@@ -102,12 +102,15 @@ fn spawn_ctl(cmd: &str) {
     let ctl = env::var_os("HOME")
         .map(|h| PathBuf::from(h).join(".local/bin/obsidian-ui-ctl"))
         .unwrap_or_else(|| PathBuf::from("obsidian-ui-ctl"));
-    let _ = Command::new(ctl)
-        .arg(cmd)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    let cmd_s = cmd.to_string();
+    thread::spawn(move || {
+        let _ = Command::new(ctl)
+            .arg(&cmd_s)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    });
 }
 
 fn main() {
