@@ -161,12 +161,23 @@ fn main() {
         }
     }
 
+    // Give the app's own D-Bus ActionInvoked("default") handler time to map/unhide
+    // its window before falling back to tray StatusNotifierItem.Activate (which toggles).
+    std::thread::sleep(std::time::Duration::from_millis(240));
+
     for key in &keys {
         if let Some(con_id) = find_sway_window(key) {
             let _ = run("swaymsg", &[&format!("[con_id={con_id}] focus")]);
             return;
         }
+    }
+
+    for key in &keys {
         if activate_tray_item_for(key) {
+            std::thread::sleep(std::time::Duration::from_millis(220));
+            if let Some(con_id) = find_sway_window(key) {
+                let _ = run("swaymsg", &[&format!("[con_id={con_id}] focus")]);
+            }
             return;
         }
     }
