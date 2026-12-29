@@ -420,4 +420,66 @@ flowboxchild:selected {
   font-size: 11.5px;
   padding-top: 2px;
 }
+
+/* Incoming Call Banner */
+.call-card {
+  background-color: #141b24;
+  border: 1px solid rgba(115, 218, 202, 0.42);
+  border-radius: 18px;
+  padding: 14px 16px;
+  color: #edf2f7;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.85);
+}
+
+.call-avatar {
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.call-badge {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: #c8d2e0;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.call-ringing-pill {
+  color: #73daca;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.call-accept-btn {
+  background-color: rgba(115, 218, 202, 0.18);
+  border: 1px solid rgba(115, 218, 202, 0.34);
+  border-radius: 10px;
+  color: #8be9d8;
+  padding: 7px 12px;
+  font-weight: 700;
+  font-size: 12.5px;
+  font-family: "JetBrainsMono Nerd Font", "Cantarell", sans-serif;
+}
+
+.call-accept-btn:hover {
+  background-color: rgba(115, 218, 202, 0.30);
+}
+
+.call-decline-btn {
+  background-color: rgba(247, 118, 142, 0.14);
+  border: 1px solid rgba(247, 118, 142, 0.30);
+  border-radius: 10px;
+  color: #ff9eb0;
+  padding: 7px 12px;
+  font-weight: 700;
+  font-size: 12.5px;
+  font-family: "JetBrainsMono Nerd Font", "Cantarell", sans-serif;
+}
+
+.call-decline-btn:hover {
+  background-color: rgba(247, 118, 142, 0.26);
+  color: #f7768e;
+}
 "#;

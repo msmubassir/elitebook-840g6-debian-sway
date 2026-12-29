@@ -23,6 +23,10 @@ path = "src/bin/waybar_helper.rs"
 name = "sway-sync"
 path = "src/bin/sway_sync.rs"
 
+[[bin]]
+name = "obsidian-call-guard"
+path = "src/bin/obsidian_call_guard.rs"
+
 [dependencies]
 gtk4 = { version = "0.9", features = ["v4_14"] }
 libadwaita = { version = "0.7", features = ["v1_5"] }
